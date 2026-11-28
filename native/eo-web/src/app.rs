@@ -29,6 +29,7 @@ pub(crate) struct App {
     cam: Camera,
     keys: HashSet<KeyCode>,
     looking: bool,
+    last_cursor: Option<(f64, f64)>,
     last_ms: f64,
     fps_frames: u32,
     fps_t_ms: f64,
@@ -53,6 +54,7 @@ impl App {
             cam,
             keys: HashSet::new(),
             looking: false,
+            last_cursor: None,
             last_ms: now,
             fps_frames: 0,
             fps_t_ms: now,
@@ -113,6 +115,7 @@ impl App {
 
     fn set_looking(&mut self, on: bool) {
         self.looking = on;
+        self.last_cursor = None;
         if let Some(g) = &self.gfx {
             use winit::window::CursorGrabMode;
             if on {
@@ -204,6 +207,21 @@ impl ApplicationHandler for App {
             } => {
                 let on = !self.looking;
                 self.set_looking(on);
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                if self.looking {
+                    let x = position.x;
+                    let y = position.y;
+                    if let Some((lx, ly)) = self.last_cursor {
+                        let dx = (x - lx) as f32;
+                        let dy = (y - ly) as f32;
+                        self.cam.yaw += dx * 0.0025;
+                        self.cam.pitch = (self.cam.pitch - dy * 0.0025).clamp(-1.5, 1.5);
+                    }
+                    self.last_cursor = Some((x, y));
+                } else {
+                    self.last_cursor = None;
+                }
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(code) = event.physical_key {
