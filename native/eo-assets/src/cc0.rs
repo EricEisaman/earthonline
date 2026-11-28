@@ -440,12 +440,14 @@ fn to_bytes4(level: &[[f32; 4]], srgb_rgb: bool) -> Vec<u8> {
     out
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn bc7(level: &[u8], r: u32, alpha: bool) -> Vec<u8> {
     let s = intel_tex_2::RgbaSurface { data: level, width: r, height: r, stride: r * 4 };
     let settings = if alpha { intel_tex_2::bc7::alpha_fast_settings() } else { intel_tex_2::bc7::opaque_fast_settings() };
     intel_tex_2::bc7::compress_blocks(&settings, &s)
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn bc5(level: &[[f32; 4]], r: u32) -> Vec<u8> {
     let rg: Vec<u8> = level.iter().flat_map(|p| [(p[0].clamp(0.0, 1.0) * 255.0).round() as u8, (p[1].clamp(0.0, 1.0) * 255.0).round() as u8]).collect();
     let s = intel_tex_2::RgSurface { data: &rg, width: r, height: r, stride: r * 2 };
@@ -470,6 +472,7 @@ fn cache_key(def: &SetDef, a: &Cc0Asset) -> String {
 }
 
 /// Decode, resample, build the maps and their mips, block-compress.
+#[cfg(not(target_family = "wasm"))]
 pub fn cook(root: &Path, def: &SetDef) -> Result<CookedSet> {
     let t = std::time::Instant::now();
     let man = Cc0Manifest::get();
@@ -581,6 +584,12 @@ pub fn cook(root: &Path, def: &SetDef) -> Result<CookedSet> {
         from_cache: false,
         ms: t.elapsed().as_secs_f64() * 1e3,
     })
+}
+
+/// On web, BC cooking is not available: load pre-cooked `.eocc` from cache.
+#[cfg(target_family = "wasm")]
+pub fn cook(_root: &Path, def: &SetDef) -> Result<CookedSet> {
+    Err(anyhow!("CC0 BC cooking is not available on web for {}: use a pre-cooked .eocc cache", def.id))
 }
 
 fn encode_cache(s: &CookedSet) -> Vec<u8> {

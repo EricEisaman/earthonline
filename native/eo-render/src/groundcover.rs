@@ -105,22 +105,30 @@ impl GroundCover {
                 }
                 let traffic = roads.filter(|w| clearance && !disabled && !w.road_openings().is_empty()).cloned();
                 let slot = self.rock.clone();
-                let h = std::thread::Builder::new()
-                    .name("gc-rock-build".into())
-                    .spawn(move || {
-                        let gpu = eo_landmarks::rocks::scan::library().filter(|_| !placed.pieces.is_empty()).and_then(|lib| rock::RockGpu::new(&setup, &lib, &placed, traffic.as_ref().map(|w| w.road_openings())));
-                        let _ = slot.set(gpu);
-                    })
-                    .ok();
-                match h {
-                    Some(h) if waits_for_build() => {
-                        if h.join().is_err() {
+                #[cfg(target_family = "wasm")]
+                {
+                    let gpu = eo_landmarks::rocks::scan::library().filter(|_| !placed.pieces.is_empty()).and_then(|lib| rock::RockGpu::new(&setup, &lib, &placed, traffic.as_ref().map(|w| w.road_openings())));
+                    let _ = slot.set(gpu);
+                }
+                #[cfg(not(target_family = "wasm"))]
+                {
+                    let h = std::thread::Builder::new()
+                        .name("gc-rock-build".into())
+                        .spawn(move || {
+                            let gpu = eo_landmarks::rocks::scan::library().filter(|_| !placed.pieces.is_empty()).and_then(|lib| rock::RockGpu::new(&setup, &lib, &placed, traffic.as_ref().map(|w| w.road_openings())));
+                            let _ = slot.set(gpu);
+                        })
+                        .ok();
+                    match h {
+                        Some(h) if waits_for_build() => {
+                            if h.join().is_err() {
+                                let _ = self.rock.set(None);
+                            }
+                        }
+                        Some(_) => {}
+                        None => {
                             let _ = self.rock.set(None);
                         }
-                    }
-                    Some(_) => {} // it sets the slot when done
-                    None => {
-                        let _ = self.rock.set(None);
                     }
                 }
             }

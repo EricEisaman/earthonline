@@ -28,7 +28,7 @@ png = "0.18.1" # props
 sha2 = "0.11.1"
 glam = { version = "0.34.3", features = ["bytemuck"] }
 pollster = "1.0.1"
-wgpu = "30.0.2"
+wgpu = { version = "30.0.2", features = ["fragile-send-sync-non-atomic-wasm"] }
 serde_json = "1.0.154" # facade: the JS facade tables (data/facade-oracle.json)
 
 [target.'cfg(unix)'.dependencies]

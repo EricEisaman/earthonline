@@ -1,0 +1,42 @@
+name: Deploy web to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native -> target
+      - name: Install wasm-bindgen-cli
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Build web wasm
+        run: |
+          cd native
+          cargo build -p eo-web --release --target wasm32-unknown-unknown
+          mkdir -p ../web-dist
+          cp ../web/index.html ../web/favicon.ico ../web-dist/
+          wasm-bindgen --target web --out-dir ../web-dist target/wasm32-unknown-unknown/release/eo_web.wasm
+          cp ../public/data/sf/sf-city.json.gz ../web-dist/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web-dist
+      - uses: actions/deploy-pages@v4

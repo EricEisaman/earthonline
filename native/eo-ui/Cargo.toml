@@ -14,4 +14,4 @@ earcut = "0.4.12"
 eo-data = { path = "../eo-data" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-wgpu = "30.0.2"
+wgpu = { version = "30.0.2", features = ["fragile-send-sync-non-atomic-wasm"] }

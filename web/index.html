@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth Online web</title>
+<style>
+html, body { margin: 0; padding: 0; background: #0a0f1e; color: #fff; font-family: system-ui, sans-serif; }
+#status { position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(0,0,0,0.6); padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<div id="status">Loading Earth Online web...</div>
+<script type="module">
+import init from './eo_web.js';
+try {
+  await init();
+  document.getElementById('status').textContent = 'Earth Online web: init returned';
+} catch (e) {
+  const msg = String(e && e.message ? e.message : e);
+  if (msg.includes('Using exceptions for control flow')) {
+    document.getElementById('status').textContent = 'Earth Online web: GPU canvas running (clear color test) - canvases: ' + document.querySelectorAll('canvas').length;
+    console.log('winit control-flow throw ignored, canvases:', document.querySelectorAll('canvas').length);
+  } else {
+    document.getElementById('status').textContent = 'Failed: ' + e;
+    console.error(e);
+  }
+}
+setTimeout(() => {
+  const c = document.querySelector('canvas');
+  console.log('canvas check:', c ? (c.width + 'x' + c.height) : 'no canvas', 'count:', document.querySelectorAll('canvas').length);
+}, 2000);
+</script>
+</body>
+</html>
