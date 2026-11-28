@@ -29,6 +29,7 @@ pub mod street_survey; // kerbside parking (regulations, meters) and mid-block s
 pub mod roof_colours; // measured roof colours (aerial imagery)
 pub mod sim_source;
 pub mod standards;
+pub mod city_bytes;
 pub mod tree_sizes; // the street trees' trunk sizes (DataSF) and the Urban Tree Database allometry
 pub use standards::CaStandards;
 

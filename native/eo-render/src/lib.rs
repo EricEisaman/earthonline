@@ -24,6 +24,7 @@ pub mod ambient_bake; // the ambient volume's sky-visibility bake (lighting)
 pub mod authored;
 pub mod bounds; // compacted lists drawn with a bounded fixed count (no indirect count)
 pub mod camera;
+pub mod gpu_async;
 pub mod interior_meter;
 pub mod clouds; // the cloud noise, blue noise and cloud-shadow map
 pub mod counted; // the count-driven draws where MULTI_DRAW_INDIRECT_COUNT is missing (Metal)

@@ -11,6 +11,7 @@ license = "FSL-1.1-ALv2"
 # math (the agents' draw shader; see vendor/wgpu-hal/EARTH-ONLINE.md).
 [patch.crates-io]
 wgpu-hal = { path = "vendor/wgpu-hal" }
+meshopt = { path = "vendor/meshopt" }
 
 [profile.release]
 debug = 1

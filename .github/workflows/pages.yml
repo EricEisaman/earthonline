@@ -34,7 +34,8 @@ jobs:
           mkdir -p ../web-dist
           cp ../web/index.html ../web/favicon.ico ../web-dist/
           wasm-bindgen --target web --out-dir ../web-dist target/wasm32-unknown-unknown/release/eo_web.wasm
-          cp ../public/data/sf/sf-city.json.gz ../web-dist/
+          mkdir -p ../web-dist/data/sf
+          cp ../public/data/sf/sf-city.json.gz ../public/data/sf/sf-footprints.json.gz ../public/data/sf/sf-footprint-supplement.json ../public/data/sf/sf-elevation.bin.gz ../public/data/sf/sf-land-cover.bin.gz ../web-dist/data/sf/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
