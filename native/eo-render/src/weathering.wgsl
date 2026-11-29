@@ -985,7 +985,7 @@ fn wx_wall_life(world: vec3<f32>, ng: vec3<f32>) -> vec4<f32> {
             break;
         }
         let rec = (gc.slot * CC0_MAX_DECALS + idx) * 2u;
-        let d1 = cc0_decals[rec + 1u];
+        let d1 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec + 1u];
         let kind = u32(d1.z); // an exact integer (street_life.wgsl)
         if ((kind & 255u) != SL_DK_LIFE) {
             continue;
@@ -994,7 +994,7 @@ fn wx_wall_life(world: vec3<f32>, ng: vec3<f32>) -> vec4<f32> {
         if (((pr >> 15u) & 1u) == 0u) {
             continue;
         }
-        let d0 = cc0_decals[rec];
+        let d0 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec];
         let q = world.xz - d0.xy;
         let ax = d0.zw;
         let px = vec2<f32>(-ax.y, ax.x);

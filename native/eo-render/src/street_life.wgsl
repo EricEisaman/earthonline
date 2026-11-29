@@ -1844,12 +1844,12 @@ fn sl_street_decals(world: vec3<f32>, cls: u32, slot: u32, ci: vec2<i32>, dpx: v
             break;
         }
         let rec = (slot * CC0_MAX_DECALS + idx) * 2u;
-        let d1 = cc0_decals[rec + 1u];
+        let d1 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec + 1u];
         let kind = u32(d1.z); // an exact integer (the f32's spacing reaches 1 at these kinds: no + 0.5)
         if ((kind & 255u) != SL_DK_LIFE) {
             continue;
         }
-        let d0 = cc0_decals[rec];
+        let d0 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec];
         let q = world.xz - d0.xy;
         let ax = d0.zw;
         let along = dot(q, ax);
@@ -1897,7 +1897,7 @@ fn sl_wall(color: ptr<function, vec3<f32>>, rough: ptr<function, f32>, world: ve
             break;
         }
         let rec = (gc.slot * CC0_MAX_DECALS + idx) * 2u;
-        let d1 = cc0_decals[rec + 1u];
+        let d1 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec + 1u];
         let kind = u32(d1.z); // an exact integer (the f32's spacing reaches 1 at these kinds: no + 0.5)
         if ((kind & 255u) != SL_DK_LIFE) {
             continue;
@@ -1909,7 +1909,7 @@ fn sl_wall(color: ptr<function, vec3<f32>>, rough: ptr<function, f32>, world: ve
         if (((pr >> 15u) & 1u) == 0u || tags + posters + litter <= 0.0) {
             continue;
         }
-        let d0 = cc0_decals[rec];
+        let d0 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec];
         let q = world.xz - d0.xy;
         let ax = d0.zw;
         let px = vec2<f32>(-ax.y, ax.x);
@@ -1946,7 +1946,7 @@ fn sl_structure(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, dpx: 
             break;
         }
         let rec = (gc.slot * CC0_MAX_DECALS + idx) * 2u;
-        let d1 = cc0_decals[rec + 1u];
+        let d1 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec + 1u];
         let kind = u32(d1.z); // an exact integer (the f32's spacing reaches 1 at these kinds: no + 0.5)
         if ((kind & 255u) != SL_DK_COLUMN) {
             continue;
@@ -1955,7 +1955,7 @@ fn sl_structure(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, dpx: 
         if (y < -0.2 || y > SL_WALL_TOP_M) {
             continue;
         }
-        let d0 = cc0_decals[rec];
+        let d0 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec];
         let q = world.xz - d0.xy;
         let r = length(q);
         if (r > d1.x || r < 0.05 || dot(n.xz, q / r) < 0.6) {
