@@ -922,8 +922,7 @@ pub struct SkyGpu {
     signal_count: AtomicU32,
     /// Of them, by the water.
     waterside: AtomicU32,
-    pub(crate) frame_lights: wgpu::Buffer,
-    sprites: wgpu::Buffer,
+    pub(crate) frame_sprites: wgpu::Buffer,
     pub(crate) counter: wgpu::Buffer,
     pub(crate) clusters: wgpu::Buffer,
     pub(crate) lt_params: wgpu::Buffer,
@@ -1127,8 +1126,7 @@ impl SkyGpu {
         // (`--lamp-streaks`, the reflect track) the cars' rear lamps' records past the cap, only with it compiled in.
         let lamp_streaks = crate::look::shader_features().cinematic && crate::look::shader_features().lamp_streaks;
         let rear = if lamp_streaks { crate::sky_reflect::lamp_streak_lamps() } else { 0 };
-        let frame_lights = buffer("sky-frame-lights", (FRAME_LIGHT_CAP as u64 + rear) * 64, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
-        let sprites = buffer("sky-sprites", SPRITE_CAP as u64 * 64, wgpu::BufferUsages::STORAGE);
+        let frame_sprites = buffer("sky-frame-sprites", (FRAME_LIGHT_CAP as u64 + rear + SPRITE_CAP as u64) * 64, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
         // (COPY_SRC: the light shadows' tests read the frame's light count, light_shadow.rs)
         let counter = buffer("sky-light-counter", 32, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::INDIRECT | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC);
         let ncl = (CLUSTERS[0] * CLUSTERS[1] * CLUSTERS[2]) as u64;
@@ -1202,10 +1200,10 @@ impl SkyGpu {
         // Lights.
         let lights_bgl = d.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("sky-lights-bgl"),
-            entries: &[entry(0, cs, ubuf), entry(1, cs, sbuf(true)), entry(2, cs, sbuf(false)), entry(3, cs, sbuf(false)), entry(4, cs, sbuf(false)), entry(5, cs, sbuf(true)), entry(6, cs, sbuf(true)), entry(7, cs, ubuf), entry(8, cs, sbuf(false)), entry(9, cs, sbuf(true)), entry(10, cs, sbuf(true)), entry(11, cs, sbuf(true)), entry(12, cs, sbuf(true))],
+            entries: &[entry(0, cs, ubuf), entry(1, cs, sbuf(true)), entry(2, cs, sbuf(false)), entry(3, cs, sbuf(false)), entry(4, cs, sbuf(false)), entry(5, cs, sbuf(true)), entry(6, cs, sbuf(true)), entry(7, cs, ubuf), entry(9, cs, sbuf(true)), entry(10, cs, sbuf(true)), entry(11, cs, sbuf(true)), entry(12, cs, sbuf(true))],
         });
         let sky_only = include_str!("sky_common.wgsl");
-        let lm = module("sky_lights.wgsl", format!("{sky_only}\n{}\nconst LT_TILE_M: f32 = {:.1};\n{}{}{}", sea_wgsl(), eo_street::STREET_TILE_M, crate::shop_lights::wgsl(), cine_lamps_wgsl(crate::look::shader_features().cinematic) + &night_photometry_wgsl() + &lamp_bounce_wgsl() + &lamp_units_wgsl(), include_str!("sky_lights.wgsl")));
+        let lm = module("sky_lights.wgsl", format!("{sky_only}\n{}\nconst LT_TILE_M: f32 = {:.1};const LT_SPRITES_OFFSET: u32 = {}u;\n{}{}{}", sea_wgsl(), eo_street::STREET_TILE_M, FRAME_LIGHT_CAP + rear as u32, crate::shop_lights::wgsl(), cine_lamps_wgsl(crate::look::shader_features().cinematic) + &night_photometry_wgsl() + &lamp_bounce_wgsl() + &lamp_units_wgsl(), include_str!("sky_lights.wgsl")));
         let ll = layout("sky-lights-layout", &lights_bgl);
         let lights_pipes = [
             compute("lights_lamps", &ll, &lm, "lights_lamps"),
@@ -1462,7 +1460,7 @@ impl SkyGpu {
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: init.look_buf.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 1, resource: uniform.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: sprites.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &frame_sprites, offset: (FRAME_LIGHT_CAP as u64 + rear) * 64, size: Some(std::num::NonZeroU64::new(SPRITE_CAP as u64 * 64).unwrap()) }) },
             ],
         });
         let fm = module("sky_fx.wgsl", format!("{common}\n{}", include_str!("sky_fx.wgsl")));
@@ -1525,7 +1523,7 @@ impl SkyGpu {
                 view_formats: &[],
             })
             .create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
-        let bytes = uniform.size() + lamps.size() + frame_lights.size() + sprites.size() + counter.size() + clusters.size() + (SHEET_RES as u64).pow(2) * 4 * 4 / 3 + (NOISE_RES as u64).pow(3) * 4 * 8 / 7;
+        let bytes = uniform.size() + lamps.size() + frame_sprites.size() + counter.size() + clusters.size() + (SHEET_RES as u64).pow(2) * 4 * 4 / 3 + (NOISE_RES as u64).pow(3) * 4 * 8 / 7;
         let _ = (init.shadow_array, init.cmp_sampler);
         let bytes = bytes + masks.size() + clouds.bytes; // clouds
         Self {
@@ -1546,8 +1544,7 @@ impl SkyGpu {
             lamp_count: AtomicU32::new(0),
             signal_count: AtomicU32::new(0),
             waterside: AtomicU32::new(0),
-            frame_lights,
-            sprites,
+            frame_sprites,
             counter,
             clusters,
             lt_params,
@@ -2024,7 +2021,7 @@ impl SkyGpu {
         };
         let count: Vec<u32> = bytemuck::pod_collect_to_vec(&copy(&self.counter)?);
         let n = (count[0] as usize).min(FRAME_LIGHT_CAP as usize);
-        let lights: Vec<GpuLight> = bytemuck::pod_collect_to_vec(&copy(&self.frame_lights)?);
+        let lights: Vec<GpuLight> = bytemuck::pod_collect_to_vec(&copy(&self.frame_sprites)?);
         let words: Vec<u32> = bytemuck::pod_collect_to_vec(&copy(&self.clusters)?);
         let ncl = (CLUSTERS[0] * CLUSTERS[1] * CLUSTERS[2]) as usize;
         let cap = CLUSTER_CAP as usize;
@@ -2605,13 +2602,12 @@ impl SkyGpu {
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: self.uniform.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 1, resource: self.lamps.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: self.frame_lights.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: self.frame_sprites.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: self.counter.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 4, resource: self.clusters.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 5, resource: ab.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 6, resource: mb.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 7, resource: self.lt_params.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 8, resource: self.sprites.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 9, resource: pl.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 10, resource: pn.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 11, resource: self.masks.as_entire_binding() },

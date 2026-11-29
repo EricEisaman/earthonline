@@ -92,7 +92,7 @@ struct PropLamp {
 
 @group(0) @binding(0) var<uniform> skyu: Sky;
 @group(0) @binding(1) var<storage, read> lt_lamps: array<SkyLight>;
-@group(0) @binding(2) var<storage, read_write> lt_frame: array<SkyLight>;
+@group(0) @binding(2) var<storage, read_write> lt_frame_sprites: array<SkyLight>;
 @group(0) @binding(3) var<storage, read_write> lt_count: array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> lt_clusters: array<u32>;
 @group(0) @binding(5) var<storage, read> lt_agents: array<LtAgent>;
@@ -101,7 +101,6 @@ struct PropLamp {
 // The luminaires drawn this frame (near and far, to SPRITE_REACH): the fx
 // pass draws each one's lens and air light, and under the far ones (past the
 // clusters' reach, not shaded) the pool it throws on the street as a decal.
-@group(0) @binding(8) var<storage, read_write> lt_sprites: array<SkyLight>;
 // The props slice's lamp lights and `[slots in use, capacity, 0, 0]`.
 @group(0) @binding(9) var<storage, read> lt_props: array<PropLamp>;
 @group(0) @binding(10) var<storage, read> lt_props_n: array<u32>;
@@ -165,7 +164,7 @@ fn lt_units_on() -> bool {
 fn lt_push(l: SkyLight) {
     let i = atomicAdd(&lt_count[0], 1u);
     if (i < lt.counts.z) {
-        lt_frame[i] = l;
+        lt_frame_sprites[i] = l;
     }
 }
 
@@ -338,7 +337,7 @@ fn lt_emit(l: SkyLight, head: vec3<f32>, cutoff: bool, lantern: bool) {
                     // the lamp inside (sky_fx.wgsl `sprite_vs`)
                     s.pad = s.pad + 4.0;
                 }
-                lt_sprites[k] = s;
+                lt_frame_sprites[LT_SPRITES_OFFSET + k] = s;
             }
         }
     }
@@ -704,7 +703,7 @@ fn lights_cluster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocati
     let phases = select(1u, 2u, lt.shops.x > 0.0 || lt_bounce_on() || LT_CAR_LAMPS);
     for (var phase = 0u; phase < phases; phase = phase + 1u) {
         for (var i = lid; i < n; i = i + 64u) {
-            let l = lt_frame[i];
+            let l = lt_frame_sprites[i];
             if (SG_ON && l.kind == NT_SIGNAL_KIND) {
                 // (`--signal-spill`) a signal's beam has no shadow: in the clusters it lit trunks,
                 // poles, sign backs and the next head (diffuse and specular) and glowed in the haze
