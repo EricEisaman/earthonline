@@ -6,6 +6,8 @@ mod app;
 mod fetch;
 mod gfx;
 mod world;
+#[cfg(target_arch = "wasm32")]
+mod cpp_new;
 
 use wasm_bindgen::prelude::*;
 use winit::event_loop::EventLoop;
