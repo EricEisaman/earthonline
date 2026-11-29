@@ -183,17 +183,17 @@ fn wx_walk(s: ptr<function, Surface>, world: vec3<f32>, rel: vec3<f32>, cls: u32
     }
     if (cls == SC_KERB_FACE && kd >= 0.0) {
         // Grime rising from the gutter up the face, and the arris crumbled in places.
-        let rise = 1.0 - smoothstep(0.0, CC0_CURB_H * 1.15, kd);
+        let rise = 1.0 - smoothstep(0.0, CC0_CURB_H * 1.15 + 0.001, kd);
         let nz = mix(0.75, 0.45 + 0.55 * st_noise(world.xz / 0.4 + world.y * 2.0), wx_keep(0.4, fw));
         (*s).albedo = (*s).albedo * (1.0 - WX_KERB_GRIME * rise * nz);
         (*s).rough = min(1.0, (*s).rough + 0.05 * rise);
         if (!SF_WALK_RELIEF) {
-            wx_chip(s, world, 1.0 - smoothstep(0.0, WX_CHIP_M, abs(CC0_CURB_H - kd)), fw); // (`--walk-relief`: spalls, street_pbr.wgsl `wr_kerb`)
+            wx_chip(s, world, 1.0 - smoothstep(0.0, WX_CHIP_M + 0.001, abs(CC0_CURB_H - kd)), fw); // (`--walk-relief`: spalls, street_pbr.wgsl `wr_kerb`)
         }
     } else if (cls == SC_KERB_TOP) {
         (*s).albedo = (*s).albedo * (1.0 - 0.1 * mix(0.6, st_noise(world.xz / 0.6 + 1.1), wx_keep(0.6, fw)));
         if (kd >= 0.0 && !SF_WALK_RELIEF) {
-            wx_chip(s, world, 1.0 - smoothstep(0.0, WX_CHIP_M, kd), fw); // (`--walk-relief`: spalls, street_pbr.wgsl `wr_kerb`)
+            wx_chip(s, world, 1.0 - smoothstep(0.0, WX_CHIP_M + 0.001, kd), fw); // (`--walk-relief`: spalls, street_pbr.wgsl `wr_kerb`)
         }
     }
 }

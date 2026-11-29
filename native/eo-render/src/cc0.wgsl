@@ -357,7 +357,7 @@ fn cc0_surface(s: ptr<function, Surface>, m: Material, mi: u32, world: vec3<f32>
     if (cc0_on(CC0_RUN_POM) && e3.x > 0.0 && dist < CC0_POM_FAR) {
         let v = to_eye / max(dist, 1e-4);
         let vt = vec3<f32>(dot(v, fr.t), dot(v, fr.b), dot(v, fr.n));
-        let fade = 1.0 - smoothstep(CC0_POM_FAR * 0.6, CC0_POM_FAR, dist);
+        let fade = 1.0 - smoothstep(CC0_POM_FAR * 0.6, CC0_POM_FAR + 0.001, dist);
         uv = cc0_pom(uv, gx, gy, layer, vt, e3.x, inv, fade);
     }
     let t = cc0_tap(uv, gx, gy, layer);
@@ -2314,7 +2314,7 @@ fn cc0_paint_wear(s: ptr<function, Surface>, world: vec3<f32>, rel: vec3<f32>, a
     let age = smoothstep(0.25, 0.85, st_noise(world.xz / 9.0 + 4.7));
     let crack = clamp(1.0 - dot(t.rgb, CC0_LUMA) / max(cc0_dmean(li).w, 0.05), 0.0, 1.0) * (0.4 + 0.6 * age) * bare_k;
     let bare = (1.0 - t.a) * age * bare_k;
-    let fade = 1.0 - smoothstep(CC0_EXTRA_FAR * 0.6, CC0_EXTRA_FAR, dist);
+    let fade = 1.0 - smoothstep(CC0_EXTRA_FAR * 0.6, CC0_EXTRA_FAR + 0.001, dist);
     (*s).albedo = mix((*s).albedo * (1.0 - 0.45 * crack * fade), CC0_ASPHALT_TINT * CC0_ASPHALT_ALBEDO, clamp(bare * 0.9 * fade, 0.0, 1.0));
     (*s).rough = mix((*s).rough, 0.85, clamp(max(bare, crack * 0.5) * fade, 0.0, 1.0));
 }

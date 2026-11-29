@@ -162,7 +162,7 @@ fn sp_asphalt(s: ptr<function, Surface>, world: vec3<f32>, cls: u32, kd: f32, n_
     // the kerb-distance lane model's share: everywhere, or with `--street-wear` only past the decals' reach
     var lane_k = 1.0;
     if (SF_STREET_WEAR) {
-        lane_k = smoothstep(CC0_EXTRA_FAR * 0.8, CC0_EXTRA_FAR, length(frame.cam_pos.xyz - world));
+        lane_k = smoothstep(CC0_EXTRA_FAR * 0.8, CC0_EXTRA_FAR + 0.001, length(frame.cam_pos.xyz - world));
     }
     if (cls == SC_ASPHALT && kd >= 0.0 && gl > 0.3) {
         let gn = g / gl; // across, away from the kerb
@@ -564,7 +564,7 @@ fn sp_kerb(s: ptr<function, Surface>, world: vec3<f32>, cls: u32, kd: f32, n_geo
             (*s).rough = mix((*s).rough, SG_COAT_ROUGH_WHEEL, 0.6 * t * (1.0 - chip) * keep);
         }
         // the concave corner with the gutter: occluded, with the grit it holds
-        let c = 1.0 - smoothstep(0.0, CC0_CURB_H * 0.35, kd);
+        let c = 1.0 - smoothstep(0.0, CC0_CURB_H * 0.35 + 0.001, kd);
         (*s).ao = (*s).ao * (1.0 - 0.5 * c);
         (*s).albedo = (*s).albedo * (1.0 - 0.18 * c);
         // tyre scuffs: black rubber rubbed along the face a few centimetres up
@@ -1888,7 +1888,7 @@ fn wr_kerb(s: ptr<function, Surface>, world: vec3<f32>, cls: u32, kd: f32, n_geo
         let under = 1.0 - smoothstep(tide - 0.002 - 0.5 * fw, tide + 0.002 + 0.5 * fw, kd);
         a = a * (1.0 - WR_TIDE_DARK * under);
         rough = clamp(rough - 0.1 * under, 0.3, 1.0);
-        let c = 1.0 - smoothstep(0.0, CC0_CURB_H * 0.35, kd);
+        let c = 1.0 - smoothstep(0.0, CC0_CURB_H * 0.35 + 0.001, kd);
         ao = ao * (1.0 - 0.5 * c);
         a = a * (1.0 - 0.12 * c);
         // tyre scuffs: rubber rubbed along the face a few centimetres up, in runs a tyre's length
