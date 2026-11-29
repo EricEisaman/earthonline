@@ -593,12 +593,19 @@ pub fn build_scene_with_cuts(inp: &SceneInputs, cuts: Option<&eo_structures::Str
     // material inference costs ~0.6 s for the city on one).
     let tones: Vec<([u8; 3], [u8; 3])> = {
         let bs = &inp.city.buildings;
-        let threads = std::thread::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 16);
-        let chunk = bs.len().div_ceil(threads).max(1);
-        std::thread::scope(|s| {
-            let hs: Vec<_> = bs.chunks(chunk).map(|c| s.spawn(move || c.iter().map(crate::surfaces::far_wall_tones).collect::<Vec<_>>())).collect();
-            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
-        })
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let threads = std::thread::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 16);
+            let chunk = bs.len().div_ceil(threads).max(1);
+            std::thread::scope(|s| {
+                let hs: Vec<_> = bs.chunks(chunk).map(|c| s.spawn(move || c.iter().map(crate::surfaces::far_wall_tones).collect::<Vec<_>>())).collect();
+                hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+            })
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            bs.iter().map(crate::surfaces::far_wall_tones).collect()
+        }
     };
     // the far box's facade per building (far_box.rs), on every core; none with `--no-far-facade`.
     let far_facades: Vec<Option<crate::far_box::FarBox>> = if eo_kit::far_facade::enabled() { crate::far_box::facades(inp.city) } else { vec![] };
@@ -869,13 +876,18 @@ pub fn build_scene_with_cuts(inp: &SceneInputs, cuts: Option<&eo_structures::Str
         let cuts: Vec<&eo_structures::TerrainCut> = near.iter().copied().filter(|c| c.max[0] >= x0 && c.min[0] <= x1 && c.max[1] >= z0 && c.min[1] <= z1).collect();
         (verts, any_land, cuts)
     };
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
     let all: Vec<(usize, usize)> = (0..tiles_z).flat_map(|tz| (0..tiles_x).map(move |tx| (tx, tz))).collect();
-    let chunk = all.len().div_ceil(threads).max(1);
-    let built: Vec<(Vec<Vertex>, bool, Vec<&eo_structures::TerrainCut>)> = std::thread::scope(|s| {
-        let hs: Vec<_> = all.chunks(chunk).map(|c| s.spawn(move || c.iter().map(|&(tx, tz)| tile_verts(tx, tz)).collect::<Vec<_>>())).collect();
-        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
-    });
+    #[cfg(not(target_arch = "wasm32"))]
+    let built: Vec<(Vec<Vertex>, bool, Vec<&eo_structures::TerrainCut>)> = {
+        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
+        let chunk = all.len().div_ceil(threads).max(1);
+        std::thread::scope(|s| {
+            let hs: Vec<_> = all.chunks(chunk).map(|c| s.spawn(move || c.iter().map(|&(tx, tz)| tile_verts(tx, tz)).collect::<Vec<_>>())).collect();
+            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        })
+    };
+    #[cfg(target_arch = "wasm32")]
+    let built: Vec<(Vec<Vertex>, bool, Vec<&eo_structures::TerrainCut>)> = all.iter().map(|&(tx, tz)| tile_verts(tx, tz)).collect();
     for (&(tx, tz), (tv, any_land, cuts)) in all.iter().zip(built) {
         let verts = tv;
         // (the terrain detail) the relief patches over this tile: their cells are left out of it at both levels.
