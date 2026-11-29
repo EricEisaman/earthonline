@@ -169,6 +169,7 @@ impl App {
             ));
             self.fps_frames = 0;
             self.fps_t_ms = now;
+            log(&format!("camera eye {:?} yaw {:.3} pitch {:.3}", self.cam.eye, self.cam.yaw, self.cam.pitch));
         }
     }
 }
