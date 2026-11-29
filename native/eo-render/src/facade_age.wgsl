@@ -24,7 +24,7 @@
 @group(0) @binding(14) var fa_probe_tex: texture_2d_array<f32>;
 @group(0) @binding(15) var fa_probe_samp: sampler;
 // [0] lobe sums, [1..10) the front capture's irradiance SH9 (cosine-convolved).
-@group(0) @binding(16) var<storage, read> fa_probe_sh: array<vec4<f32>, 10>;
+// 16: fa_probe_sh merged into 21 (cc0_merged), after decals
 
 const FA_RUN_AGE: u32 = 1u;
 const FA_RUN_DETAIL: u32 = 2u;
@@ -884,10 +884,10 @@ fn fa_probe_irradiance(n: vec3<f32>) -> vec3<f32> {
     let x = n.x;
     let y = n.y;
     let z = n.z;
-    var e = fa_probe_sh[1].xyz * 0.282095;
-    e = e + fa_probe_sh[2].xyz * (0.488603 * y) + fa_probe_sh[3].xyz * (0.488603 * z) + fa_probe_sh[4].xyz * (0.488603 * x);
-    e = e + fa_probe_sh[5].xyz * (1.092548 * x * y) + fa_probe_sh[6].xyz * (1.092548 * y * z) + fa_probe_sh[7].xyz * (0.315392 * (3.0 * z * z - 1.0));
-    e = e + fa_probe_sh[8].xyz * (1.092548 * x * z) + fa_probe_sh[9].xyz * (0.546274 * (x * x - y * y));
+    var e = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 1].xyz * 0.282095;
+    e = e + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 2].xyz * (0.488603 * y) + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 3].xyz * (0.488603 * z) + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 4].xyz * (0.488603 * x);
+    e = e + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 5].xyz * (1.092548 * x * y) + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 6].xyz * (1.092548 * y * z) + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 7].xyz * (0.315392 * (3.0 * z * z - 1.0));
+    e = e + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 8].xyz * (1.092548 * x * z) + cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + u32(cc0_merged[0].z) + 9].xyz * (0.546274 * (x * x - y * y));
     return max(e, vec3<f32>(0.0));
 }
 

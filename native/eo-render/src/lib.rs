@@ -886,7 +886,6 @@ fn make_draw_bg(
             wgpu::BindGroupEntry { binding: 13, resource: wgpu::BindingResource::Sampler(&facade.detail_sampler) },
             wgpu::BindGroupEntry { binding: 14, resource: wgpu::BindingResource::TextureView(probe_view) },
             wgpu::BindGroupEntry { binding: 15, resource: wgpu::BindingResource::Sampler(probe_sampler) },
-            wgpu::BindGroupEntry { binding: 16, resource: probe_sh.as_entire_binding() },
             // the material and decal arrays, their sampler, the tables, the street decal grid and records.
             wgpu::BindGroupEntry { binding: 17, resource: wgpu::BindingResource::TextureView(&cb.mat[0]) },
             wgpu::BindGroupEntry { binding: 18, resource: wgpu::BindingResource::TextureView(&cb.mat[1]) },
@@ -1231,7 +1230,6 @@ impl Renderer {
                 // the scene probe (6 faces, 2D array) and its sampler.
                 tex_entry(14),
                 wgpu::BindGroupLayoutEntry { binding: 15, visibility: fs, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
-                buf_entry(16, fs, storage(true)), // the probe's irradiance SH9
                 // material arrays, sampler, tables, decal arrays, decal grid and records.
                 tex_entry(17),
                 tex_entry(18),
