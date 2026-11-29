@@ -1864,7 +1864,7 @@ fn sl_street_decals(world: vec3<f32>, cls: u32, slot: u32, ci: vec2<i32>, dpx: v
 // A kit building's surface (draw.wgsl, after the facade ageing; every
 // material but glass: render, paint, masonry, cladding, shutters, doors).
 fn sl_kit_wall(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, object: u32, dpx: vec3<f32>, dpy: vec3<f32>) {
-    let d = fa_drivers(fa_ages[objects[object].lod_group]);
+    let d = fa_drivers(fa_merged[1u + objects[object].lod_group]);
     var c = (*s).albedo;
     var r = (*s).rough;
     sl_wall(&c, &r, world, n, world.y - d.base_y, dpx, dpy);

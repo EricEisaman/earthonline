@@ -274,7 +274,7 @@ fn cc0_surface(s: ptr<function, Surface>, m: Material, mi: u32, world: vec3<f32>
     var kit_base_y = -1e9;
     var kit_skirt = false;
     if (kind == 5u) {
-        let d = fa_drivers(fa_ages[ob.lod_group]);
+        let d = fa_drivers(fa_merged[1u + ob.lod_group]);
         paint = d.paint;
         wear = d.wear;
         seed = d.seed;

@@ -1602,7 +1602,7 @@ fn rm_blender_pane_normal(pos: vec3<f32>, ng: vec3<f32>, group: u32) -> vec3<f32
 
 // 3D parallax interior room + night lamps for all exterior Blender GLB glazing (`kind == 4u`,
 // `lod_role == 1u`, never touching the playable house). Reads building elevation/seed from
-// `fa_weather_recs[group]` when present, classifies residential / office / retail / lobby,
+// `fa_merged[1u + u32(fa_merged[0].x) + group]` when present, classifies residential / office / retail / lobby,
 // and samples the 24-room parallax atlas (`rm_atlas_room`).
 fn rm_blender_pane(
     pos: vec3<f32>,
@@ -1617,8 +1617,8 @@ fn rm_blender_pane(
 ) -> RmOut {
     var base_y = ob_min.y;
     var b_seed = fract(f32(group % 4093u) * 0.6180339);
-    if (group < arrayLength(&fa_weather_recs) / 13u) {
-        let flags = u32(fa_weather_recs[group * 13u + 9u].y);
+    if (group < (arrayLength(&fa_merged) - 1u - u32(fa_merged[0].x)) / 13u) {
+        let flags = u32(fa_merged[1u + u32(fa_merged[0].x) + group * 13u + 9u].y);
         if ((flags & 32u) != 0u) {
             let w = fa_authored(group);
             base_y = w.base_y;
@@ -1738,7 +1738,7 @@ fn rm_kit_pane(pane: vec4<f32>, pos: vec3<f32>, ng: vec3<f32>, cam: vec3<f32>, k
             // (`--facade-glass`) the building's storeys (its sill rhythm, facade_age.wgsl
             // `fa_drivers`): each storey's room behind its vision glass, floor to ceiling, and
             // the opaque spandrel over it to the next floor, not 3.6 m cells of the world
-            let dd = fa_drivers(fa_ages[group]);
+            let dd = fa_drivers(fa_merged[1u + group]);
             let floor0 = dd.base_y + dd.first_sill - FG_SILL_M;
             let yin = pos.y - floor0 - floor((pos.y - floor0) / dd.pitch) * dd.pitch;
             local.y = yin - FG_SILL_M;
@@ -1765,7 +1765,7 @@ fn rm_kit_pane(pane: vec4<f32>, pos: vec3<f32>, ng: vec3<f32>, cam: vec3<f32>, k
     let heading = floor(nw.x * 8.0 + 0.5) * 0.37 + floor(nw.z * 8.0 + 0.5) * 0.71;
     let plane_hash = fract(sin(plane_off * 0.1031 + heading) * 43758.5453);
     let pane_bottom = pos.y - local.y;
-    rm_pane_h = pane_bottom - fa_drivers(fa_ages[group]).base_y;
+    rm_pane_h = pane_bottom - fa_drivers(fa_merged[1u + group]).base_y;
     // (`SF_AAA_DETAIL`) Residential wrought-iron porch sconce lanterns emitted inside recessed entry
     // vestibules (`elevation.rs` / `edwardian_flats.rs`, 0.27 x 0.30 m): warm 2250 K incandescent glow at dusk & night!
     if (SF_AAA_DETAIL && size.x > 0.05 && size.y > 0.05 && size.x <= 0.38 && size.y <= 0.38 && rm_pane_h < 4.5 && office < 0.5 && shop < 0.5) {
@@ -1929,15 +1929,15 @@ fn rm_authored_glass(s: ptr<function, Surface>, m: ptr<function, Material>, worl
     var origin = vec2<f32>(0.0);
     var first_upper = 3.6;
     var storey_h = 3.0;
-    if (ob.lod_group < arrayLength(&fa_weather_recs) / 13u) {
+    if (ob.lod_group < (arrayLength(&fa_merged) - 1u - u32(fa_merged[0].x)) / 13u) {
         let rec = ob.lod_group * 13u;
-        let wflags = u32(fa_weather_recs[rec + 9u].y);
+        let wflags = u32(fa_merged[1u + u32(fa_merged[0].x) + rec + 9u].y);
         if ((wflags & 32u) != 0u) {
-            let v0 = fa_weather_recs[rec];
+            let v0 = fa_merged[1u + u32(fa_merged[0].x) + rec];
             base_y = v0.x;
             origin = vec2<f32>(v0.y, -v0.z);
-            let b0 = fa_weather_recs[rec + 9u].z;
-            let b1 = fa_weather_recs[rec + 9u].w;
+            let b0 = fa_merged[1u + u32(fa_merged[0].x) + rec + 9u].z;
+            let b1 = fa_merged[1u + u32(fa_merged[0].x) + rec + 9u].w;
             if (b0 > base_y + 1.5 && b0 < base_y + 8.0) {
                 first_upper = b0 - base_y;
             }

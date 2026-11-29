@@ -661,7 +661,7 @@ fn ft_h(x: f32) -> f32 {
 
 fn ft_facade(s: ptr<function, Surface>, m: ptr<function, Material>, world: vec3<f32>, n: vec3<f32>, uv: vec2<f32>, du: vec2<f32>, object: u32, drx: vec3<f32>, dry: vec3<f32>) {
     let ob = objects[object];
-    let d = fa_drivers(fa_ages[ob.lod_group]);
+    let d = fa_drivers(fa_merged[1u + ob.lod_group]);
     let local_y = world.y - d.base_y;
     if (local_y < 0.0) {
         return;

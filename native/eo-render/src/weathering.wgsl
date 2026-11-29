@@ -1027,7 +1027,7 @@ var<private> wx_vacant: f32;
 // wear, z 1 a vacant shop, w the share of a flat's windows with sill plants).
 fn wx_window_life_pre(pane: vec4<f32>, world: vec3<f32>, ng: vec3<f32>, object: u32, room: u32) {
     let group = objects[object].lod_group;
-    let d = fa_drivers(fa_ages[group]);
+    let d = fa_drivers(fa_merged[1u + group]);
     let p = wx_pane(pane, world, ng, d.base_y, room);
     wx_life = vec4<f32>(0.0);
     wx_vacant = 0.0;
@@ -1257,7 +1257,7 @@ fn wx_glass_life(s: ptr<function, Surface>, m: ptr<function, Material>, p: WxPan
 // dirt film over all of it.
 fn wx_window(s: ptr<function, Surface>, m: ptr<function, Material>, pane: vec4<f32>, world: vec3<f32>, ng: vec3<f32>, object: u32, room: u32, dpx: vec3<f32>, dpy: vec3<f32>) {
     rm_w5 = vec4<f32>(0.0);
-    let d = fa_drivers(fa_ages[objects[object].lod_group]);
+    let d = fa_drivers(fa_merged[1u + objects[object].lod_group]);
     let p = wx_pane(pane, world, ng, d.base_y, room);
     let fw = wx_fw(dpx, dpy);
     if (sl_level() != 0u) {
