@@ -101,20 +101,20 @@ fn sr_adapt(lum: f32) -> f32 {
 fn sr_front(group: u32, pos: vec3<f32>, n: vec3<f32>) -> SrFront {
     var f: SrFront;
     f.found = false;
-    let h = lx_shop_fronts[0];
+    let h = lx_shop_window_merged[1u + 0];
     if (h.y == 0u || group < h.x || group >= h.x + h.y) {
         return f;
     }
     let k = group - h.x;
-    let e = lx_shop_fronts[1u + k / 4u][k % 4u];
+    let e = lx_shop_window_merged[1u + 1u + k / 4u][k % 4u];
     let first = e >> 8u;
     let count = e & 255u;
     let nh = n.xz / max(length(n.xz), 1e-6);
     // where two fronts meet at a corner, the pane belongs to the one it faces most squarely (the first of equals).
     var best = -2.0;
     for (var r = 0u; r < count; r = r + 1u) {
-        let a = lx_shop_fronts[h.z + 2u * (first + r)];
-        let b = lx_shop_fronts[h.z + 2u * (first + r) + 1u];
+        let a = lx_shop_window_merged[1u + h.z + 2u * (first + r)];
+        let b = lx_shop_window_merged[1u + h.z + 2u * (first + r) + 1u];
         let turn = f32(a.w & 0xffffu) / SR_HEADING_STEPS * 6.2831853;
         let rn = vec2<f32>(cos(turn), sin(turn));
         let facing = dot(rn, nh);

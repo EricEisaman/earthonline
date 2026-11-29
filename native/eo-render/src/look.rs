@@ -2674,8 +2674,6 @@ impl LookGpu {
                 // the atmosphere's sky-view table (the physical daylight's sky in reflections;
                 // look_light.wgsl `lk_atmo_view`), after the lighting additions' bindings
                 entry(B_ATMO_VIEW, fs, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
-                // the playable house's window optics (window_optics.wgsl), after the atmosphere view
-                entry(B_WINDOW_OPTICS, fs, sbuf(true)),
                 // the street lamps' pools on the ground (look_light.wgsl `lk_lamp_map`)
                 entry(B_LAMP_MAP, fs, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
                 // the hemispherical volumetric cloud reflection dome (look_light.wgsl `lk_cloud_refl`)
@@ -3052,7 +3050,6 @@ impl LookGpu {
                 l17,
                 l19, // (stage N2) the shop fronts
                 wgpu::BindGroupEntry { binding: B_ATMO_VIEW, resource: wgpu::BindingResource::TextureView(sky.atmo_tables().0) },
-                wgpu::BindGroupEntry { binding: B_WINDOW_OPTICS, resource: optics.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: B_LAMP_MAP, resource: wgpu::BindingResource::TextureView(&sky.lamp_map_view) },
                 wgpu::BindGroupEntry { binding: B_CLOUD_REFL, resource: wgpu::BindingResource::TextureView(sky.cloud_refl_view()) },
                 wgpu::BindGroupEntry { binding: B_SKYLINE_FIELD, resource: wgpu::BindingResource::TextureView(&lighting.skyline_field) },

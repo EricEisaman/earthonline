@@ -2725,7 +2725,7 @@ fn shade(in: VOut) -> vec4<f32> {
         let outside = select(1.0, -1.0, rear_sash) * vec2<f32>(sin(angle),-cos(angle));
         let outward=dot(v.xz,outside)>0.;
         let ray=reflect(-v,n);
-        if SF_HOUSE && look.window_sample.x>.5 && (outward || (window_optics[6].w&0x80000000u)!=0u) {
+        if SF_HOUSE && look.window_sample.x>.5 && (outward || (lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 6].w&0x80000000u)!=0u) {
             // (the playable house, `--house-window-optics`) both faces of the pane traced through the measured scene
             // Resolve both interfaces of a thin uncoated sheet at its outer face.
             if dot(in.normal,v)<0. { return vec4<f32>(0.); }

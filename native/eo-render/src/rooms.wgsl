@@ -1816,7 +1816,7 @@ fn rm_kit_pane(pane: vec4<f32>, pos: vec3<f32>, ng: vec3<f32>, cam: vec3<f32>, k
     // rule (the light's, W5's paper and dirt, the clutter's boards) and its trade's room.
     var trade = false;
     var front: SrFront;
-    if (SF_SHOP_LIGHT && (skyu.flags.x & SKY_SHOPS) != 0u && kind == 2u && lx_shop_fronts[0].y != 0u) {
+    if (SF_SHOP_LIGHT && (skyu.flags.x & SKY_SHOPS) != 0u && kind == 2u && lx_shop_window_merged[1u + 0].y != 0u) {
         front = sr_front(group, pos, n);
         wx_vacant = select(0.0, 1.0, front.found && front.vacant);
         if (rm_w5.x > 0.5) {

@@ -32,4 +32,4 @@
 // 19 (`--shop-light`, stage N2): the shop fronts table (shop_lights.rs
 // `fronts_table`; the rooms read it, shop_rooms.wgsl `sr_front`); its stand-in
 // is 16's (zeros: no fronts).
-@group(1) @binding(19) var<storage, read> lx_shop_fronts: array<vec4<u32>>;
+@group(1) @binding(19) var<storage, read> lx_shop_window_merged: array<vec4<u32>>; // [0]=shop_total,window_total; [1..]=shop; then window

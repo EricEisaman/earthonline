@@ -1,14 +1,14 @@
 // In the reflected direction, intersect the surfaces measured in Blender.
 // Tree nodes and triangle records are in preorder so rays need no local stack.
 // (group 1 binding 21, look.rs `B_WINDOW_OPTICS`: after the lighting additions' 12-19 and the atmosphere view's 20)
-@group(1) @binding(21) var<storage, read> window_optics: array<vec4<u32>>;
+// 21: window_optics merged into 19 (lx_shop_window_merged)
 
 fn window_hdr(p: u32) -> vec3<f32> {
     return vec3<f32>(vec3<u32>(p&511u,(p>>9u)&511u,(p>>18u)&511u))*exp2(f32(p>>27u)-24.);
 }
 
 fn window_vertex(index:u32) -> vec3<f32> {
-    return bitcast<vec3<f32>>(window_optics[window_optics[0].y+2u*index].xyz);
+    return bitcast<vec3<f32>>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 0].y+2u*index].xyz);
 }
 
 fn window_weather(clear:vec3<f32>, uniform_sky:vec3<f32>) -> vec3<f32> {
@@ -16,9 +16,9 @@ fn window_weather(clear:vec3<f32>, uniform_sky:vec3<f32>) -> vec3<f32> {
 }
 
 fn window_vertex_light(index:u32) -> vec3<f32> {
-    let addr=window_optics[0].y+2u*index;
-    let b=window_optics[addr+1u];
-    let timed=vec4<u32>(window_optics[addr].w,b.xyz);
+    let addr=lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 0].y+2u*index;
+    let b=lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + addr+1u];
+    let timed=vec4<u32>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + addr].w,b.xyz);
     let a=window_hdr(timed[u32(look.window_sample.y)]);
     let c=window_hdr(timed[u32(look.window_sample.z)]);
     return window_weather(mix(a,c,look.window_sample.w),window_hdr(b.w));
@@ -26,7 +26,7 @@ fn window_vertex_light(index:u32) -> vec3<f32> {
 
 fn window_sky_pixel(p:vec2<u32>, layer:u32) -> vec3<f32> {
     let id=160u*(80u*layer+p.y)+p.x;
-    return window_hdr(window_optics[window_optics[0].z+(id>>2u)][id&3u]);
+    return window_hdr(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 0].z+(id>>2u)][id&3u]);
 }
 
 fn window_clear_sky(uv:vec2<f32>, layer:u32) -> vec3<f32> {
@@ -40,8 +40,8 @@ fn window_clear_sky(uv:vec2<f32>, layer:u32) -> vec3<f32> {
 }
 
 fn window_incident_sky(d:vec3<f32>) -> vec3<f32> {
-    let b=normalize(vec3<f32>(dot(bitcast<vec3<f32>>(window_optics[3].xyz),d),
-        dot(bitcast<vec3<f32>>(window_optics[4].xyz),d),dot(bitcast<vec3<f32>>(window_optics[5].xyz),d)));
+    let b=normalize(vec3<f32>(dot(bitcast<vec3<f32>>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 3].xyz),d),
+        dot(bitcast<vec3<f32>>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 4].xyz),d),dot(bitcast<vec3<f32>>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 5].xyz),d)));
     let uv=vec2<f32>(.5+atan2(b.x,b.y)/(2.*PI),.5+asin(clamp(b.z,-1.,1.))/PI);
     return window_weather(mix(window_clear_sky(uv,u32(look.window_sample.y)),
         window_clear_sky(uv,u32(look.window_sample.z)),look.window_sample.w),vec3<f32>(1.));
@@ -50,16 +50,16 @@ fn window_incident_sky(d:vec3<f32>) -> vec3<f32> {
 fn window_trace(start:vec3<f32>, ray:vec3<f32>, limit:f32, finish:u32) -> vec4<f32> {
     let o=(look.enclosure_frame*vec4<f32>(start,1.)).xyz;
     let d=(look.enclosure_frame*vec4<f32>(ray,0.)).xyz;
-    let step=bitcast<vec3<f32>>(window_optics[2].xyz);
-    let q=(o-bitcast<vec3<f32>>(window_optics[1].xyz))/step;
+    let step=bitcast<vec3<f32>>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 2].xyz);
+    let q=(o-bitcast<vec3<f32>>(lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 1].xyz))/step;
     let inv=step/select(d,select(vec3<f32>(1e-12),vec3<f32>(-1e-12),d<vec3<f32>(0.)),abs(d)<vec3<f32>(1e-12));
-    let end=window_optics[0].y;
+    let end=lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + 0].y;
     var at=7u;
     var best=limit;
     var hit=vec3<u32>(0u);
     var weights=vec3<f32>(0.);
     while at<end {
-        let node=window_optics[at];
+        let node=lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + at];
         let escape=node.w&0x7fffffffu;
         let first=(vec3<f32>(node.xyz&vec3<u32>(65535u))-q)*inv;
         let last=(vec3<f32>(node.xyz>>vec3<u32>(16u))-q)*inv;
@@ -70,7 +70,7 @@ fn window_trace(start:vec3<f32>, ray:vec3<f32>, limit:f32, finish:u32) -> vec4<f
         at++;
         if (node.w&0x80000000u)==0u {continue;}
         for (;at<escape;at++) {
-            let record=window_optics[at];
+            let record=lx_shop_window_merged[1u + u32(lx_shop_window_merged[0].x) + at];
             if (finish != 0u && (record.w >> 28u) != finish) ||
                 (look.wall_sample.w > .5 && (record.w & 0x08000000u) != 0u) { continue; }
             let tri=record.xyz;
