@@ -575,15 +575,22 @@ static ATLAS_DONE: std::sync::OnceLock<std::sync::Arc<RoomAtlas>> = std::sync::O
 
 /// Start synthesizing or loading the interior room atlas on a worker thread.
 pub fn start_atlas() {
-    if !RoomFixes::from_args().atlas || ATLAS_DONE.get().is_some() {
+    #[cfg(target_arch = "wasm32")]
+    {
         return;
     }
-    let mut job = ATLAS_JOB.lock().unwrap();
-    if job.is_none() {
-        *job = Some(std::thread::spawn(|| {
-            crate::hitch::worker_started();
-            atlas::load_or_build(Some(&eo_assets::default_cache_dir()))
-        }));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if !RoomFixes::from_args().atlas || ATLAS_DONE.get().is_some() {
+            return;
+        }
+        let mut job = ATLAS_JOB.lock().unwrap();
+        if job.is_none() {
+            *job = Some(std::thread::spawn(|| {
+                crate::hitch::worker_started();
+                atlas::load_or_build(Some(&eo_assets::default_cache_dir()))
+            }));
+        }
     }
 }
 

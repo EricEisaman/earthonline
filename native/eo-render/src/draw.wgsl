@@ -1123,7 +1123,7 @@ fn sgn_sign(s: ptr<function, Surface>, g: SgnCode, t: vec2<f32>, du: vec2<f32>, 
         var h_gain = FC_HALO_GAIN;
         if (SF_AAA_DETAIL) {
             // Vivid multi-hue SF storefront & blade neon tubes (ruby, rose-magenta, cyan-cobalt, emerald-mint, warm amber)
-            let nh = (group * 2654435761u ^ g.cell * 2246822519u ^ g.ink * 3266489917u) % 6u;
+            let nh = ((group * 2654435761u) ^ (g.cell * 2246822519u) ^ (g.ink * 3266489917u)) % 6u;
             if (g.ink == 5u) {
                 neon = select(vec3<f32>(0.10, 0.56, 1.0), vec3<f32>(0.08, 0.92, 0.88), (nh & 1u) != 0u);
             } else if (g.ink == 4u) {
