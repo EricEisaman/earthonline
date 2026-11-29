@@ -35,7 +35,9 @@ impl Gfx {
 pub(crate) fn spawn_gfx(window: Arc<Window>, scene: Arc<Scene>) -> Receiver<Gfx> {
     let (tx, rx) = channel::<Gfx>();
     wasm_bindgen_futures::spawn_local(async move {
-        let opts = GpuOptions::default();
+        let mut opts = GpuOptions::default();
+        opts.bounded_draws = true;
+        opts.indirect_validation = false;
         let instance = GpuContext::create_instance(&opts);
         let surface = match instance.create_surface(window.clone()) {
             Ok(s) => s,
