@@ -203,14 +203,13 @@ impl ApplicationHandler for App {
                 self.keys.clear();
                 self.set_looking(false);
             }
-            WindowEvent::MouseInput {
-                state: ElementState::Pressed,
-                button: MouseButton::Right,
-                ..
-            } => {
-                let on = !self.looking;
-                self.set_looking(on);
-                log(&format!("looking {}", on));
+            WindowEvent::MouseInput { state, button, .. } => {
+                log(&format!("mouse {:?} {:?}", button, state));
+                if state == ElementState::Pressed && button == MouseButton::Right {
+                    let on = !self.looking;
+                    self.set_looking(on);
+                    log(&format!("looking {}", on));
+                }
             }
             WindowEvent::CursorMoved { position, .. } => {
                 if self.looking {
