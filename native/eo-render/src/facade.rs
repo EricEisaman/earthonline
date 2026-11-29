@@ -402,15 +402,16 @@ impl FacadeGpu {
     pub fn new(d: &wgpu::Device, q: &wgpu::Queue, group_count: u32, authored_groups: u32) -> Self {
         let age_bytes = group_count.max(1) as u64 * 16;
         let age_buf = d.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("facade-ages"),
-            size: age_bytes,
+            label: Some("facade-age-weather"),
+            size: 16 + age_bytes + authored_groups.max(1) as u64 * WEATHER_RECORD_BYTES,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        q.write_buffer(&age_buf, 0, &(group_count.max(1) as f32).to_le_bytes());
         let weather_capacity = authored_groups.max(1);
         let weather_buf = d.create_buffer(&wgpu::BufferDescriptor {
             label: Some("facade-weather"),
-            size: weather_capacity as u64 * WEATHER_RECORD_BYTES,
+            size: 16,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -425,7 +426,7 @@ impl FacadeGpu {
             anisotropy_clamp: 4,
             ..Default::default()
         });
-        Self { age_buf, weather_buf, weather_capacity, detail: std::sync::Mutex::new(detail), detail_sampler, bytes: age_bytes + weather_capacity as u64 * WEATHER_RECORD_BYTES }
+        Self { age_buf, weather_buf, weather_capacity, detail: std::sync::Mutex::new(detail), detail_sampler, bytes: 16 + age_bytes + weather_capacity as u64 * WEATHER_RECORD_BYTES }
     }
 
     pub fn detail_texture(d: &wgpu::Device, q: &wgpu::Queue, w: u32, h: u32, levels: &[Vec<u8>]) -> wgpu::Texture {
@@ -455,7 +456,7 @@ impl FacadeGpu {
     pub fn write_weather(&self, q: &wgpu::Queue, records: &[WeatherRecord]) {
         let n = records.len().min(self.weather_capacity as usize);
         if n > 0 {
-            q.write_buffer(&self.weather_buf, 0, bytemuck::cast_slice(&records[..n]));
+            q.write_buffer(&self.age_buf, self.bytes - self.weather_capacity as u64 * WEATHER_RECORD_BYTES, bytemuck::cast_slice(&records[..n]));
         }
     }
 }

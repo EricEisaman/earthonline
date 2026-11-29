@@ -17,8 +17,7 @@
 // world itself for kit buildings, z mirrored for Blender buildings (drawn under
 // the authoring mirror).
 
-@group(0) @binding(10) var<storage, read> fa_ages: array<vec4<f32>>;
-@group(0) @binding(11) var<storage, read> fa_weather_recs: array<vec4<f32>>;
+@group(0) @binding(10) var<storage, read> fa_merged: array<vec4<f32>>;
 @group(0) @binding(12) var fa_detail: texture_2d<f32>;
 @group(0) @binding(13) var fa_detail_sampler: sampler;
 // The scene probe (probe.rs): 6 faces of a 2D array, levels 0..FA_PROBE_MAXLOD.
@@ -168,7 +167,7 @@ fn fa_band(w: FaW, i: u32) -> f32 {
     if (w.kit_bands) {
         return w.band_first + w.band_pitch * f32(i);
     }
-    let v = fa_weather_recs[w.rec * 13u + 9u + (2u + i) / 4u];
+    let v = fa_merged[1u + u32(fa_merged[0].x) + w.rec * 13u + 9u + (2u + i) / 4u];
     return v[(2u + i) % 4u];
 }
 
@@ -245,16 +244,16 @@ fn fa_weather(w: FaW, p: vec3<f32>, n: vec3<f32>) -> FaOut {
 fn fa_authored(rec: u32) -> FaW {
     var w: FaW;
     let b = rec * 13u;
-    let v0 = fa_weather_recs[b];
-    let v1 = fa_weather_recs[b + 1u];
-    let v2 = fa_weather_recs[b + 2u];
-    let v3 = fa_weather_recs[b + 3u];
-    let v4 = fa_weather_recs[b + 4u];
-    let v5 = fa_weather_recs[b + 5u];
-    let v6 = fa_weather_recs[b + 6u];
-    let v7 = fa_weather_recs[b + 7u];
-    let v8 = fa_weather_recs[b + 8u];
-    let v9 = fa_weather_recs[b + 9u];
+    let v0 = fa_merged[1u + u32(fa_merged[0].x) + b];
+    let v1 = fa_merged[1u + u32(fa_merged[0].x) + b + 1u];
+    let v2 = fa_merged[1u + u32(fa_merged[0].x) + b + 2u];
+    let v3 = fa_merged[1u + u32(fa_merged[0].x) + b + 3u];
+    let v4 = fa_merged[1u + u32(fa_merged[0].x) + b + 4u];
+    let v5 = fa_merged[1u + u32(fa_merged[0].x) + b + 5u];
+    let v6 = fa_merged[1u + u32(fa_merged[0].x) + b + 6u];
+    let v7 = fa_merged[1u + u32(fa_merged[0].x) + b + 7u];
+    let v8 = fa_merged[1u + u32(fa_merged[0].x) + b + 8u];
+    let v9 = fa_merged[1u + u32(fa_merged[0].x) + b + 9u];
     w.base_y = v0.x;
     w.origin = v0.yz;
     w.patch_seed = v0.w;
@@ -557,10 +556,10 @@ fn fa_apply(s: ptr<function, Surface>, m: Material, world: vec3<f32>, ng: vec3<f
     }
     if (kind == 4u) {
         // A Blender building: the kit weathering with its literal scalars.
-        if (ob.lod_group >= arrayLength(&fa_weather_recs) / 13u) {
+        if (ob.lod_group >= (arrayLength(&fa_merged) - 1u - u32(fa_merged[0].x)) / 13u) {
             return;
         }
-        let flags = u32(fa_weather_recs[ob.lod_group * 13u + 9u].y);
+        let flags = u32(fa_merged[1u + u32(fa_merged[0].x) + ob.lod_group * 13u + 9u].y);
         if ((flags & 32u) == 0u) {
             return;
         }
@@ -632,7 +631,7 @@ fn fa_apply(s: ptr<function, Surface>, m: Material, world: vec3<f32>, ng: vec3<f
     if (cls == 0u) {
         return;
     }
-    let packed = fa_ages[ob.lod_group];
+    let packed = fa_merged[1u + ob.lod_group];
     let d = fa_drivers(packed);
     // The foundation skirt below the floor on sloped SF hills (`world.y < d.base_y`):
     // when CC0 scans are resident (`cc0_wall_hit`), cc0.wgsl already applied board-formed poured
@@ -1015,7 +1014,7 @@ fn fw_apply(s: ptr<function, Surface>, m: Material, world: vec3<f32>, ng: vec3<f
         return;
     }
     let ob = objects[object];
-    let d = fa_drivers(fa_ages[ob.lod_group]);
+    let d = fa_drivers(fa_merged[1u + ob.lod_group]);
     let wear = clamp(d.wear, 0.0, 1.0);
     {
         // a pale finish aged (sills and cornice tops too): its reflectance eased under the

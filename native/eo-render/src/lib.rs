@@ -881,7 +881,7 @@ fn make_draw_bg(
             wgpu::BindGroupEntry { binding: 9, resource: wgpu::BindingResource::Sampler(street_sampler) },
             // per-building appearance, authored weathering, the detail sheet.
             wgpu::BindGroupEntry { binding: 10, resource: facade.age_buf.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 11, resource: facade.weather_buf.as_entire_binding() },
+            
             wgpu::BindGroupEntry { binding: 12, resource: wgpu::BindingResource::TextureView(&fdv) },
             wgpu::BindGroupEntry { binding: 13, resource: wgpu::BindingResource::Sampler(&facade.detail_sampler) },
             wgpu::BindGroupEntry { binding: 14, resource: wgpu::BindingResource::TextureView(probe_view) },
@@ -1218,7 +1218,7 @@ impl Renderer {
                 wgpu::BindGroupLayoutEntry { binding: 9, visibility: fs, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
                 // appearance per LOD group, weathering per Blender building, facade-detail-v1.
                 buf_entry(10, fs, storage(true)),
-                buf_entry(11, fs, storage(true)),
+                
                 wgpu::BindGroupLayoutEntry {
                     binding: 12,
                     visibility: fs,
@@ -1942,7 +1942,7 @@ impl Renderer {
             Target::Vertex => queue.write_buffer(&self.vertex_buf, offset, data),
             Target::Index => queue.write_buffer(&self.index_buf, offset, data),
             Target::Group => queue.write_buffer(&self.group_buf, offset, data),
-            Target::Age => queue.write_buffer(&self.facade.age_buf, offset, data), // facade
+            Target::Age => queue.write_buffer(&self.facade.age_buf, 16 + offset, data), // facade
             Target::Object => {
                 if self.multiplier <= 1 {
                     queue.write_buffer(&self.object_buf, offset, data);
