@@ -208,6 +208,7 @@ impl ApplicationHandler for App {
             } => {
                 let on = !self.looking;
                 self.set_looking(on);
+                log(&format!("looking {}", on));
             }
             WindowEvent::CursorMoved { position, .. } => {
                 if self.looking {
