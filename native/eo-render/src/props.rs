@@ -659,7 +659,7 @@ pub struct PropsGpu {
     cull_s: [wgpu::ComputePipeline; 3],
     cull_c: [wgpu::ComputePipeline; 3],
     draw_bg: wgpu::BindGroup,
-    /// group 0 again with the CC0 scanned sets in bindings 17-20 and 22 (once they are on the
+    /// group 0 again with the CC0 scanned sets in bindings 17-20 and 21 (once they are on the
     /// GPU, `bind_cc0`): the tree basins' soil (props_draw.wgsl `pr_basin`).
     draw_bg_cc0: std::sync::OnceLock<wgpu::BindGroup>,
     draw_parts: DrawParts,
@@ -771,7 +771,7 @@ struct DrawParts {
     probe_sh: wgpu::Buffer,
     /// the CC0 stand-ins: a one-texel array and a small table.
     cc0_tex: wgpu::TextureView,
-    cc0_layers: wgpu::Buffer,
+    cc0_mld: wgpu::Buffer,
 }
 
 impl DrawParts {
@@ -781,7 +781,7 @@ impl DrawParts {
         }
         let (mat, samp, layers) = match cc0 {
             Some((m, s, l)) => ([&m[0], &m[1], &m[2]], s, l),
-            None => ([&self.cc0_tex, &self.cc0_tex, &self.cc0_tex], &self.sampler, &self.cc0_layers),
+            None => ([&self.cc0_tex, &self.cc0_tex, &self.cc0_tex], &self.sampler, &self.cc0_mld),
         };
         d.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some(label),
@@ -801,7 +801,7 @@ impl DrawParts {
                 tv(18, mat[1]),
                 tv(19, mat[2]),
                 wgpu::BindGroupEntry { binding: 20, resource: wgpu::BindingResource::Sampler(samp) },
-                wgpu::BindGroupEntry { binding: 22, resource: layers.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 21, resource: layers.as_entire_binding() },
             ],
         })
     }
@@ -1011,7 +1011,7 @@ impl PropsGpu {
                 tex(14, fs),
                 entry(15, fs, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
                 entry(16, fs, sbuf(true)),
-                // the CC0 material sets and their layer table (cc0.wgsl bindings 17-20, 22): the
+                // the CC0 material sets and their layer table (cc0.wgsl bindings 17-20, 21): the
                 // tree basins' soil scan; stand-ins until `bind_cc0`.
                 tex(17, fs),
                 tex(18, fs),
@@ -1052,7 +1052,7 @@ impl PropsGpu {
             probe: probe_view,
             probe_sh,
             cc0_tex: view(&cc0_stand_in),
-            cc0_layers: empty("prop-cc0-layers-stand-in", 64, U::STORAGE),
+            cc0_mld: empty("prop-cc0-mld-stand-in", 64, U::STORAGE),
         };
         let draw_bg = draw_parts.bind(d, "prop-draw-bg", None);
         let draw_src = prop_draw_source(); // (`--signal-light`: its blocks or the old ones, `signal_light_select`)
@@ -1304,9 +1304,9 @@ impl PropsGpu {
     }
 
     /// Bind the CC0 material sets (once they are all on the GPU; later calls are ignored).
-    pub fn bind_cc0(&self, d: &wgpu::Device, mat: &[wgpu::TextureView; 3], sampler: &wgpu::Sampler, layers: &wgpu::Buffer) {
+    pub fn bind_cc0(&self, d: &wgpu::Device, mat: &[wgpu::TextureView; 3], sampler: &wgpu::Sampler, mld: &wgpu::Buffer) {
         if self.draw_bg_cc0.get().is_none() {
-            let _ = self.draw_bg_cc0.set(self.draw_parts.bind(d, "prop-draw-bg-cc0", Some((mat, sampler, layers))));
+            let _ = self.draw_bg_cc0.set(self.draw_parts.bind(d, "prop-draw-bg-cc0", Some((mat, sampler, mld))));
         }
     }
 

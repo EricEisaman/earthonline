@@ -892,13 +892,11 @@ fn make_draw_bg(
             wgpu::BindGroupEntry { binding: 18, resource: wgpu::BindingResource::TextureView(&cb.mat[1]) },
             wgpu::BindGroupEntry { binding: 19, resource: wgpu::BindingResource::TextureView(&cb.mat[2]) },
             wgpu::BindGroupEntry { binding: 20, resource: wgpu::BindingResource::Sampler(&cc0.sampler) },
-            wgpu::BindGroupEntry { binding: 21, resource: cb.mats.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 22, resource: cb.layers.as_entire_binding() },
+            wgpu::BindGroupEntry { binding: 21, resource: cb.mld.as_entire_binding() },
             wgpu::BindGroupEntry { binding: 23, resource: wgpu::BindingResource::TextureView(&cb.decal[0]) },
             wgpu::BindGroupEntry { binding: 24, resource: wgpu::BindingResource::TextureView(&cb.decal[1]) },
             wgpu::BindGroupEntry { binding: 25, resource: wgpu::BindingResource::TextureView(&cb.decal[2]) },
             wgpu::BindGroupEntry { binding: 26, resource: cb.grid.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 27, resource: cb.decals.as_entire_binding() },
             // the shop signs' lettering (stage S1; a stand-in without the facade clutter).
             wgpu::BindGroupEntry { binding: 28, resource: wgpu::BindingResource::TextureView(signs) },
             // the open ground's colour from the aerial survey (`--no-aerial-ground`; aerial_ground.rs).
@@ -1240,12 +1238,10 @@ impl Renderer {
                 tex_entry(19),
                 wgpu::BindGroupLayoutEntry { binding: 20, visibility: fs, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
                 buf_entry(21, fs, storage(true)),
-                buf_entry(22, fs, storage(true)),
                 tex_entry(23),
                 tex_entry(24),
                 tex_entry(25),
                 buf_entry(26, fs, storage(true)),
-                buf_entry(27, fs, storage(true)),
                 // the shop signs' lettering (stage S1, sign_letters.rs; draw.wgsl `sgn_atlas`).
                 tex_entry(28),
                 // the open ground's colour from the aerial survey (aerial_ground.rs; draw.wgsl `hm_tex`).
@@ -2249,7 +2245,7 @@ impl Renderer {
     fn bind_props_cc0(&self) {
         if let (true, Some(p)) = (self.cc0.is_on(), self.props.get()) {
             let b = self.cc0.bind();
-            p.bind_cc0(&self.look.device, &b.mat, &self.cc0.sampler, &b.layers);
+            p.bind_cc0(&self.look.device, &b.mat, &self.cc0.sampler, &b.mld);
         }
     }
 

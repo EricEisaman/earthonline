@@ -15,13 +15,12 @@
 @group(0) @binding(18) var cc0_normal: texture_2d_array<f32>;
 @group(0) @binding(19) var cc0_rhm: texture_2d_array<f32>;
 @group(0) @binding(20) var cc0_samp: sampler;
-@group(0) @binding(21) var<storage, read> cc0_mats: array<vec4<f32>>;
-@group(0) @binding(22) var<storage, read> cc0_layers: array<vec4<f32>>;
+@group(0) @binding(21) var<storage, read> cc0_merged: array<vec4<f32>>;
 @group(0) @binding(23) var cc0_dalbedo: texture_2d_array<f32>;
 @group(0) @binding(24) var cc0_dnormal: texture_2d_array<f32>;
 @group(0) @binding(25) var cc0_drhm: texture_2d_array<f32>;
 @group(0) @binding(26) var<storage, read> cc0_grid: array<vec4<u32>>;
-@group(0) @binding(27) var<storage, read> cc0_decals: array<vec4<f32>>;
+
 
 const CC0_LUMA: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
 // Parallax occlusion: crisp mortar/clapboard/stone relief across a full street width.
@@ -103,20 +102,20 @@ fn cc0_dtap(uv: vec2<f32>, gx: vec2<f32>, gy: vec2<f32>, layer: i32) -> Cc0Tap {
 
 // Per layer: (mean linear rgb, mean luma), (mean rough, ao, height), (1/size u, 1/size v, size u, size v).
 fn cc0_lmean(l: i32) -> vec4<f32> {
-    return cc0_layers[u32(l) * 3u];
+    return cc0_merged[1u + u32(cc0_merged[0].x) + u32(l) * 3u];
 }
 fn cc0_lmisc(l: i32) -> vec4<f32> {
-    return cc0_layers[u32(l) * 3u + 1u];
+    return cc0_merged[1u + u32(cc0_merged[0].x) + u32(l) * 3u + 1u];
 }
 fn cc0_linv(l: i32) -> vec2<f32> {
-    return cc0_layers[u32(l) * 3u + 2u].xy;
+    return cc0_merged[1u + u32(cc0_merged[0].x) + u32(l) * 3u + 2u].xy;
 }
 fn cc0_dmean(l: i32) -> vec4<f32> {
-    return cc0_layers[(CC0_MAT_LAYERS + u32(l)) * 3u];
+    return cc0_merged[1u + u32(cc0_merged[0].x) + (CC0_MAT_LAYERS + u32(l)) * 3u];
 }
 // A decal layer's size (metres, u x v): one decal, or one repeat of a tiling mask.
 fn cc0_dsize(l: i32) -> vec2<f32> {
-    return cc0_layers[(CC0_MAT_LAYERS + u32(l)) * 3u + 2u].zw;
+    return cc0_merged[1u + u32(cc0_merged[0].x) + (CC0_MAT_LAYERS + u32(l)) * 3u + 2u].zw;
 }
 // A mirrored repeat (period 2, 0..1..0): tiles a window of a scan without a seam.
 fn cc0_tri(x: f32) -> f32 {
@@ -177,7 +176,7 @@ fn cc0_frame_normal(fr: FaFrame, tn: vec2<f32>, strength: f32) -> vec3<f32> {
 
 // ---- walls, roofs, the open spaces' paving ------------------------------------
 
-// A material with a scan (`cc0_mats[mi]`): albedo, roughness, occlusion,
+// A material with a scan (`cc0_merged[1u + mi]`): albedo, roughness, occlusion,
 // normal from the scan on the directional face frame. Returns false when the
 // material has none (it then draws as before). `vertex_colour`: the material's
 // colour is the vertex colour (open spaces), not the kit bake.
@@ -261,13 +260,13 @@ fn cc0_surface(s: ptr<function, Surface>, m: Material, mi: u32, world: vec3<f32>
         cc0_wall_hit = true;
         return true;
     }
-    let e0 = cc0_mats[mi * 4u];
+    let e0 = cc0_merged[1u + mi * 4u];
     if (e0.x < 0.0) {
         return false;
     }
-    let e1 = cc0_mats[mi * 4u + 1u];
-    let e2 = cc0_mats[mi * 4u + 2u];
-    let e3 = cc0_mats[mi * 4u + 3u];
+    let e1 = cc0_merged[1u + mi * 4u + 1u];
+    let e2 = cc0_merged[1u + mi * 4u + 2u];
+    let e3 = cc0_merged[1u + mi * 4u + 3u];
     var paint = 0.5;
     var wear = 0.5;
     var seed = f32(ob.lod_group % 4093u) * 1.618034;
@@ -1916,8 +1915,8 @@ fn cc0_street_decals(f: ptr<function, StTap>, world: vec3<f32>, cls: u32, dpx: v
             break;
         }
         let rec = (slot * CC0_MAX_DECALS + idx) * 2u;
-        let d0 = cc0_decals[rec];
-        let d1 = cc0_decals[rec + 1u];
+        let d0 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec];
+        let d1 = cc0_merged[1u + u32(cc0_merged[0].x) + u32(cc0_merged[0].y) + rec + 1u];
         let q = world.xz - d0.xy;
         let ax = d0.zw;
         let px = vec2<f32>(-ax.y, ax.x);

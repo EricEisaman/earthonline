@@ -495,20 +495,19 @@ pub fn scoring_pitch_m() -> f32 {
 struct Res {
     mat: [wgpu::Texture; 3],
     decal: [wgpu::Texture; 3],
-    mats: wgpu::Buffer,
-    layers: wgpu::Buffer,
+    mld: wgpu::Buffer,
     grid: wgpu::Buffer,
-    decals: wgpu::Buffer,
+    mats_vec4: u64,
+    layers_vec4: u64,
+    decals_vec4: u64,
 }
 
 /// What `make_draw_bg` binds (cloned handles).
 pub struct Bind {
     pub mat: [wgpu::TextureView; 3],
     pub decal: [wgpu::TextureView; 3],
-    pub mats: wgpu::Buffer,
-    pub layers: wgpu::Buffer,
+    pub mld: wgpu::Buffer,
     pub grid: wgpu::Buffer,
-    pub decals: wgpu::Buffer,
 }
 
 pub struct Cc0Gpu {
@@ -585,17 +584,15 @@ impl Cc0Gpu {
         let p = || array_view(&self.placeholder);
         let Some(r) = self.res.get() else {
             let b = || self.dummy.clone();
-            return Bind { mat: [p(), p(), p()], decal: [p(), p(), p()], mats: b(), layers: b(), grid: b(), decals: b() };
+            return Bind { mat: [p(), p(), p()], decal: [p(), p(), p()], mld: b(), grid: b() };
         };
         let on = self.on.load(Ordering::Relaxed);
         let v = |t: &wgpu::Texture| if on { array_view(t) } else { p() };
         Bind {
             mat: [v(&r.mat[0]), v(&r.mat[1]), v(&r.mat[2])],
             decal: [v(&r.decal[0]), v(&r.decal[1]), v(&r.decal[2])],
-            mats: r.mats.clone(),
-            layers: r.layers.clone(),
+            mld: r.mld.clone(),
             grid: r.grid.clone(),
-            decals: r.decals.clone(),
         }
     }
 
@@ -634,7 +631,10 @@ impl Cc0Gpu {
     }
 
     pub fn decals_buffer(&self) -> Option<&wgpu::Buffer> {
-        self.res.get().map(|r| &r.decals)
+        self.res.get().map(|r| &r.mld)
+    }
+    pub fn mld_buffer(&self) -> Option<&wgpu::Buffer> {
+        self.res.get().map(|r| &r.mld)
     }
 
     /// Allocate the arrays, tables and decal buffers (the caller rebinds group 0).
@@ -659,20 +659,24 @@ impl Cc0Gpu {
         let dnames = ["cc0-decal-albedo", "cc0-decal-normal", "cc0-decal-rhm"];
         let mat = [0, 1, 2].map(|k| tex(names[k], FORMATS[k], ac::MATERIAL_RES, material_layers() as u32));
         let decal = [0, 1, 2].map(|k| tex(dnames[k], FORMATS[k], ac::DECAL_RES, ac::DECAL_SETS.len() as u32));
-        let mats = (material_count.max(1) * MAT_VEC4 * 16) as u64;
-        let layers = ((material_layers() + ac::DECAL_SETS.len()) * LAYER_VEC4 * 16) as u64;
+        let mats_vec4 = (material_count.max(1) * MAT_VEC4) as u64;
+        let layers_vec4 = ((material_layers() + ac::DECAL_SETS.len()) * LAYER_VEC4) as u64;
+        let mats = mats_vec4 * 16;
+        let layers = layers_vec4 * 16;
+        let mld_bytes = 16 + mats + layers + DECAL_VEC4 * 16;
         // the street life's own cells after the grid, with its level on (none by default)
         let life = crate::street_life::level() > 0;
         let grid_vec4 = GRID_VEC4 + if life { LIFE_GRID_VEC4 } else { 0 };
         let r = Res {
             mat,
             decal,
-            mats: storage(d, "cc0-mats", mats),
-            layers: storage(d, "cc0-layers", layers),
+            mld: storage(d, "cc0-mld", mld_bytes),
             grid: storage(d, "cc0-grid", grid_vec4 * 16),
-            decals: storage(d, "cc0-decals", DECAL_VEC4 * 16),
+            mats_vec4,
+            layers_vec4,
+            decals_vec4: DECAL_VEC4,
         };
-        let bytes = 3 * (array_bytes(ac::MATERIAL_RES, material_layers()) + array_bytes(ac::DECAL_RES, ac::DECAL_SETS.len())) + mats + layers + grid_vec4 * 16 + DECAL_VEC4 * 16;
+        let bytes = 3 * (array_bytes(ac::MATERIAL_RES, material_layers()) + array_bytes(ac::DECAL_RES, ac::DECAL_SETS.len())) + mld_bytes + grid_vec4 * 16;
         if self.res.set(r).is_err() {
             return 0;
         }
@@ -713,7 +717,7 @@ impl Cc0Gpu {
                 );
             }
             crate::upload::Target::Cc0Grid => q.write_buffer(&r.grid, offset, data),
-            crate::upload::Target::Cc0Decals => q.write_buffer(&r.decals, offset, data),
+            crate::upload::Target::Cc0Decals => q.write_buffer(&r.mld, 16 + r.mats_vec4 * 16 + r.layers_vec4 * 16 + offset, data),
             _ => {}
         }
     }
@@ -721,11 +725,13 @@ impl Cc0Gpu {
     /// Write both tables and switch the sets on (the caller rebinds group 0: `Renderer::cc0_finish`).
     pub fn finish(&self, q: &wgpu::Queue, mats: &[[f32; 4]], layers: &[[f32; 4]]) {
         let Some(r) = self.res.get() else { return };
-        if (mats.len() * 16) as u64 <= r.mats.size() {
-            q.write_buffer(&r.mats, 0, bytemuck::cast_slice(mats));
+        let hdr = [(r.mats_vec4 as f32), (r.layers_vec4 as f32), (r.decals_vec4 as f32), 0.0f32];
+        q.write_buffer(&r.mld, 0, bytemuck::cast_slice(&hdr));
+        if (mats.len() * 16) as u64 <= r.mats_vec4 * 16 {
+            q.write_buffer(&r.mld, 16, bytemuck::cast_slice(mats));
         }
-        if (layers.len() * 16) as u64 <= r.layers.size() {
-            q.write_buffer(&r.layers, 0, bytemuck::cast_slice(layers));
+        if (layers.len() * 16) as u64 <= r.layers_vec4 * 16 {
+            q.write_buffer(&r.mld, 16 + r.mats_vec4 * 16, bytemuck::cast_slice(layers));
         }
         self.on.store(true, Ordering::Relaxed);
     }

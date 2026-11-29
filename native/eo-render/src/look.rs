@@ -2048,7 +2048,7 @@ const CC0_LUMA: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
 @group(0) @binding(18) var cc0_normal: texture_2d_array<f32>;
 @group(0) @binding(19) var cc0_rhm: texture_2d_array<f32>;
 @group(0) @binding(20) var cc0_samp: sampler;
-@group(0) @binding(22) var<storage, read> cc0_layers: array<vec4<f32>>;
+@group(0) @binding(21) var<storage, read> cc0_merged: array<vec4<f32>>;
 
 fn srgb_decode(c: vec3<f32>) -> vec3<f32> {
     return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
@@ -2102,15 +2102,15 @@ fn cc0_tap(uv: vec2<f32>, gx: vec2<f32>, gy: vec2<f32>, layer: i32) -> Cc0Tap {
 }
 
 fn cc0_lmean(l: i32) -> vec4<f32> {
-    return cc0_layers[u32(l) * 3u];
+    return cc0_merged[1u + u32(cc0_merged[0].x) + u32(l) * 3u];
 }
 
 fn cc0_lmisc(l: i32) -> vec4<f32> {
-    return cc0_layers[u32(l) * 3u + 1u];
+    return cc0_merged[1u + u32(cc0_merged[0].x) + u32(l) * 3u + 1u];
 }
 
 fn cc0_linv(l: i32) -> vec2<f32> {
-    return cc0_layers[u32(l) * 3u + 2u].xy;
+    return cc0_merged[1u + u32(cc0_merged[0].x) + u32(l) * 3u + 2u].xy;
 }
 
 fn fa_run() -> u32 {
