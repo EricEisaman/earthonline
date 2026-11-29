@@ -62,7 +62,7 @@ fn lights_streaks(@builtin(local_invocation_index) lid: u32) {
     workgroupBarrier();
     let n = min(atomicLoad(&lt_count[0]), lt.counts.z);
     for (var i = lid; i < n; i = i + 256u) {
-        let q = lt_streak_q(lt_frame[i]);
+        let q = lt_streak_q(lt_frame_sprites[i]);
         if (q > 0.0) {
             atomicMax(&lt_smax, bitcast<u32>(q)); // positive floats order as their bits
         }
@@ -70,7 +70,7 @@ fn lights_streaks(@builtin(local_invocation_index) lid: u32) {
     workgroupBarrier();
     let qmax = bitcast<f32>(atomicLoad(&lt_smax));
     for (var i = lid; i < n; i = i + 256u) {
-        let q = lt_streak_q(lt_frame[i]);
+        let q = lt_streak_q(lt_frame_sprites[i]);
         if (q > 0.0) {
             atomicAdd(&lt_shist[lt_streak_bin(q, qmax)], 1u);
         }
@@ -92,7 +92,7 @@ fn lights_streaks(@builtin(local_invocation_index) lid: u32) {
     let g = skyu.lights.yzw;
     let base = g.x * g.y * g.z * (1u + LT_CAP);
     for (var i = lid; i < n; i = i + 256u) {
-        let q = lt_streak_q(lt_frame[i]);
+        let q = lt_streak_q(lt_frame_sprites[i]);
         let b = lt_streak_bin(q, qmax);
         if (q > 0.0 && (b < cut || (cut == 0u && b == 0u))) {
             let k = atomicAdd(&lt_sn, 1u);

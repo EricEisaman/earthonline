@@ -602,13 +602,13 @@ fn sl_walk_zones(along: f32, kd: f32, dw: f32, oh: f32, codes: u32, wall: bool, 
     z += vec3<f32>(0.7, 0.8, 1.4) * exp(-k / 0.2);
     // the furnishing zone beside it
     if (SL_FURNISH_M > 0.0) {
-        z += vec3<f32>(0.3, 0.5, 0.5) * (1.0 - smoothstep(0.75 * SL_FURNISH_M, 1.15 * SL_FURNISH_M, k));
+        z += vec3<f32>(0.3, 0.5, 0.5) * (1.0 - smoothstep(0.75 * SL_FURNISH_M, 1.15 * SL_FURNISH_M + 0.001, k));
     }
     // the building line (a lot's fence or a garden's edge, less): blown against the
     // wall's foot, a little over the frontage zone; and the doorways' recesses
     if (SL_FRONTAGE_M > 0.0) {
         let w = max(dw, 0.0);
-        let line = (exp(-w / 0.18) * 2.4 + (1.0 - smoothstep(0.6 * SL_FRONTAGE_M, 1.1 * SL_FRONTAGE_M, w)) * 0.45) * select(0.55, 1.0, wall);
+        let line = (exp(-w / 0.18) * 2.4 + (1.0 - smoothstep(0.6 * SL_FRONTAGE_M, 1.1 * SL_FRONTAGE_M + 0.001, w)) * 0.45) * select(0.55, 1.0, wall);
         z += vec3<f32>(1.0, 0.85, 0.75) * line + vec3<f32>(1.2, 1.0, 1.0) * smoothstep(0.0, 0.5, -dw);
     }
     // the trees' basins

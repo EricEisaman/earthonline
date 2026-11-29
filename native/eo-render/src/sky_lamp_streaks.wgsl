@@ -96,7 +96,7 @@ fn ls_write(k: u32, i: u32, at: u32) {
         l.size = LS_AREA_M2;
         l.pad = 0.0;
         let j = LS_FRAME_AT + 2u * k + s;
-        lt_frame[j] = l;
+        lt_frame_sprites[j] = l;
         lt_clusters[at + 2u * k + s] = j;
     }
 }
