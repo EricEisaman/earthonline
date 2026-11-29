@@ -325,7 +325,7 @@ mod tests {
         for (name, inputs) in [("clear weather", clear(None)), ("every sky stage off", KeyInputs { weather: None, weather_key: (0, 0, 0), moon_day: 0.0, transfer: None, cinematic: false })] {
             let mut ms = vec![];
             for k in 0..20 {
-                let t = std::time::Instant::now();
+                let t = crate::parallel::Instant::now();
                 std::hint::black_box(build_key(1130 + k, &inputs));
                 ms.push(t.elapsed().as_secs_f64() * 1e3);
             }

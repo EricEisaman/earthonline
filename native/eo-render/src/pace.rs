@@ -19,7 +19,7 @@
 //! sooner, or the frame that makes it shows it and the phase is fixed again.
 
 use std::sync::Mutex;
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Counted submissions from one spike to the next.
 pub const SPIKE_PERIOD: u64 = 1023;

@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Near enter, near exit, mid enter, mid exit (metres from the camera to the
 /// building's bounds): the JS ladder's 65 m and 470 m with 8 % hysteresis.
@@ -1918,7 +1918,7 @@ static SHARED_STATE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::
 /// `build_wait` for the build; None without the kit or when it failed.
 pub fn shared_kit_city(spawn_wait: std::time::Duration, build_wait: std::time::Duration) -> Option<Arc<KitCity>> {
     use std::sync::atomic::Ordering;
-    let t = std::time::Instant::now();
+    let t = crate::parallel::Instant::now();
     loop {
         if let Some(c) = SHARED_CITY.get() {
             return Some(c.clone());

@@ -252,7 +252,7 @@ pub fn fray_of(kind: &scans::Kind) -> [f32; 4] {
 
 impl RockGpu {
     pub fn new(setup: &RockSetup, lib: &Library, placed: &Placed, openings: Option<&eo_street::road_openings::RoadOpenings>) -> Option<RockGpu> {
-        let t0 = std::time::Instant::now();
+        let t0 = crate::parallel::Instant::now();
         let rocks = gpu_rocks(lib, placed, openings);
         if rocks.len() != placed.pieces.len() {
             eprintln!("tunnel rock clearance: {} of {} placed scans intersect the swept traffic lanes",
@@ -343,7 +343,7 @@ impl RockGpu {
         let res = lib.kinds[0].tex_res;
         let mips = res.ilog2() + 1;
         // the normal's x y and the ARM's occlusion and roughness: two channels each (the normal's z is rebuilt, the metalness is 0)
-        let chains: Vec<Vec<Vec<u8>>> = std::thread::scope(|s| {
+        let chains: Vec<Vec<Vec<u8>>> = crate::parallel::scope(|s| {
             let hs: Vec<_> = (0..3)
                 .flat_map(|m| lib.kinds.iter().map(move |k| (m, k)))
                 .map(|(m, k)| {

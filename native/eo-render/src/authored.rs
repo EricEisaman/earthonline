@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Material flags (mirrored in draw.wgsl).
 pub const F_VERTEX_COLOUR: u32 = 1;

@@ -291,9 +291,9 @@ pub fn park_trees_in(cover: &eo_landmarks::ground_cover::GroundCover, x0: f64, z
     // card's form by species, hlod_trees.wgsl), instead of round park trees.
     let g3 = eo_landmarks::vegetation::gg3();
     let presidio = presidio_green(cover, &g3);
-    let threads = std::thread::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 8);
+    let threads = crate::parallel::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 8);
     let chunk = blocks.len().div_ceil(threads).max(1);
-    let parts: Vec<Vec<FarTree>> = std::thread::scope(|s| {
+    let parts: Vec<Vec<FarTree>> = crate::parallel::scope(|s| {
         let hs: Vec<_> = blocks
             .chunks(chunk)
             .map(|c| {

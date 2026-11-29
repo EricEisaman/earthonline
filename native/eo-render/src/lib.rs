@@ -16,6 +16,7 @@
 //! `--bounded-draws` from the culls' guards (bounds.rs); see
 //! `GpuContext::draw_lists` for the precedence.
 
+pub mod parallel;
 pub mod agents; // agents
 mod agents_contact; // (`--car-contact`) the cars' occlusion of the street round them
 pub mod alloc;
@@ -1853,7 +1854,7 @@ impl Renderer {
     }
 
     fn write_quiet(&self, queue: &wgpu::Queue, target: upload::Target, offset: u64, data: &[u8]) {
-        let t = std::time::Instant::now(); // hitch
+        let t = crate::parallel::Instant::now(); // hitch
         self.frame_upload_bytes.fetch_add(data.len() as u64, std::sync::atomic::Ordering::Relaxed);
         self.write_untimed(queue, target, offset, data);
         hitch::note_write_to(hitch_target(target), data.len() as u64, t.elapsed().as_secs_f64() * 1e3); // hitch // hitch2: per target

@@ -72,12 +72,19 @@ pub fn facades(city: &eo_data::City) -> Vec<Option<FarBox>> {
     // the Presidio rule's records, as `KitCity::build` finds them (eo-kit presidio.rs).
     let ring = eo_kit::presidio::boundary(&city.meta);
     let ring = ring.as_slice();
-    let threads = std::thread::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 16);
-    let chunk = bs.len().div_ceil(threads).max(1);
-    std::thread::scope(|s| {
-        let hs: Vec<_> = bs.chunks(chunk).map(|c| s.spawn(move || c.iter().map(|b| far_box_of(b, ring)).collect::<Vec<_>>())).collect();
-        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
-    })
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let threads = crate::parallel::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 16);
+        let chunk = bs.len().div_ceil(threads).max(1);
+        crate::parallel::scope(|s| {
+            let hs: Vec<_> = bs.chunks(chunk).map(|c| s.spawn(move || c.iter().map(|b| far_box_of(b, ring)).collect::<Vec<_>>())).collect();
+            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        })
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        bs.iter().map(|b| far_box_of(b, ring)).collect()
+    }
 }
 
 /// One building's far box facade (`presidio_ring`: the Presidio rule's

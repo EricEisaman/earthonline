@@ -566,9 +566,9 @@ mod tests {
         claim_render_thread();
         assert!(is_render_thread());
         let mine = grow(make(1), 1);
-        let theirs = std::thread::scope(|sc| sc.spawn(|| grow(make(7), 7)).join().unwrap());
+        let theirs = crate::parallel::scope(|sc| sc.spawn(|| grow(make(7), 7)).join().unwrap());
         // Render-thread blocks freed on a worker; the worker's freed here.
-        std::thread::scope(|sc| sc.spawn(|| free(mine)).join().unwrap());
+        crate::parallel::scope(|sc| sc.spawn(|| free(mine)).join().unwrap());
         free(theirs);
         // The next render-thread allocation returns the blocks the worker freed.
         let l = Layout::from_size_align(64, 8).unwrap();
@@ -576,7 +576,7 @@ mod tests {
         assert!(R_DEFERRED.load(Ordering::Acquire).is_null(), "the render heap's deferred blocks were returned");
         unsafe { a.dealloc(p, l) };
         // The janitor returns what this thread freed of the other heaps.
-        let t = std::time::Instant::now();
+        let t = crate::parallel::Instant::now();
         while !(W_DEFERRED.load(Ordering::Acquire).is_null() && V_DEFERRED.load(Ordering::Acquire).is_null()) {
             assert!(t.elapsed().as_secs() < 5, "the janitor returned the deferred blocks");
             std::thread::sleep(std::time::Duration::from_millis(1));
@@ -646,19 +646,19 @@ mod mac_tests {
         let z = unsafe { a.alloc_zeroed(l) };
         assert!((0..l.size()).step_by(997).all(|i| unsafe { z.add(i).read() } == 0), "a reused block handed out zeroed is zero");
         unsafe { a.dealloc(z, l) };
-        std::thread::scope(|sc| {
+        crate::parallel::scope(|sc| {
             sc.spawn(|| {
                 claim_render_thread();
                 assert!(is_render_thread());
                 let mine = grow(make(1), 1);
-                let theirs = std::thread::scope(|sc| sc.spawn(|| grow(make(7), 7)).join().unwrap());
-                std::thread::scope(|sc| sc.spawn(|| free(mine)).join().unwrap());
+                let theirs = crate::parallel::scope(|sc| sc.spawn(|| grow(make(7), 7)).join().unwrap());
+                crate::parallel::scope(|sc| sc.spawn(|| free(mine)).join().unwrap());
                 free(theirs); // VM blocks freed here go to the janitor
             })
             .join()
             .unwrap()
         });
-        let t = std::time::Instant::now();
+        let t = crate::parallel::Instant::now();
         while !V_DEFERRED.load(Ordering::Acquire).is_null() {
             assert!(t.elapsed().as_secs() < 5, "the janitor returned the render thread's VM blocks");
             std::thread::sleep(std::time::Duration::from_millis(1));

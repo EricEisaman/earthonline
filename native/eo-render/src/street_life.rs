@@ -353,7 +353,7 @@ pub const SURVEY_WAIT_S: f64 = 30.0;
 
 fn survey() -> &'static Survey {
     static EMPTY: OnceLock<Survey> = OnceLock::new();
-    let t = std::time::Instant::now();
+    let t = crate::parallel::Instant::now();
     loop {
         if let Some(s) = SURVEY.get() {
             return s;

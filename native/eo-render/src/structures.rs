@@ -42,7 +42,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 use crate::GpuContext;
 use crate::authored::{GpuLodGroup, GpuMaterial};
@@ -1042,7 +1042,7 @@ impl StructurePrepared {
         let chunk = keys.len().div_ceil(threads).max(1);
         // meshes of every level (shared Arcs) and the concrete tints of the static levels.
         type Built = Vec<[Option<Arc<StructureMesh>>; 3]>;
-        let built: Built = std::thread::scope(|s| {
+        let built: Built = crate::parallel::scope(|s| {
             let hs: Vec<_> = keys
                 .chunks(chunk)
                 .map(|ks| {
@@ -1067,7 +1067,7 @@ impl StructurePrepared {
         }
         let tints = Tints::from_counts(&counts);
         // every level converted (the near ones for their sizes only).
-        let converted: Vec<[GpuTile; 3]> = std::thread::scope(|s| {
+        let converted: Vec<[GpuTile; 3]> = crate::parallel::scope(|s| {
             let hs: Vec<_> = built
                 .chunks(chunk)
                 .map(|bs| {

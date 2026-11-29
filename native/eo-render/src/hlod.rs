@@ -39,7 +39,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Entries of the GPU cell table (cells, then districts) and of the per-cell residency words.
 pub const MAX_CELLS: u32 = 8192;

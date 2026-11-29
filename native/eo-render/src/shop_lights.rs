@@ -303,11 +303,11 @@ pub fn build(kc: &KitCity, set: &KitSet, level: u8, threads: usize) -> (Vec<GpuS
 /// `shops::vacant`), a front the facade clutter boards up (`--facade-clutter
 /// 2`, eo-kit `clutter::level`) counted vacant and its lights never lit.
 pub fn build_with_fronts(kc: &KitCity, set: &KitSet, level: u8, threads: usize) -> (Vec<GpuShopLight>, Vec<Front>, ShopStats) {
-    let t = std::time::Instant::now();
+    let t = crate::parallel::Instant::now();
     let clutter_level = eo_kit::clutter::level();
     let candidates: Vec<u32> = (0..kc.records.len() as u32).filter(|&b| set.building_group.get(b as usize).is_some_and(|g| *g != NO_GROUP)).collect();
     let chunk = candidates.len().div_ceil(threads.max(1)).max(1);
-    let parts: Vec<(Vec<(Bay, bool)>, usize)> = std::thread::scope(|s| {
+    let parts: Vec<(Vec<(Bay, bool)>, usize)> = crate::parallel::scope(|s| {
         let hs: Vec<_> = candidates
             .chunks(chunk)
             .map(|c| {

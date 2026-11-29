@@ -48,7 +48,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Side of a neighbourhood cell, metres (two kit tiles).
 pub const CELL_M: f64 = 256.0;

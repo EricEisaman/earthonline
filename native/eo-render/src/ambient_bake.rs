@@ -288,7 +288,7 @@ impl GroundRef {
     pub fn sample(map: PlaneMap, ground: &dyn Ground, threads: usize) -> Self {
         let mut h = vec![0f32; map.w * map.h];
         let rows = map.h.div_ceil(threads.max(1)).max(1);
-        std::thread::scope(|s| {
+        crate::parallel::scope(|s| {
             for (k, chunk) in h.chunks_mut(rows * map.w).enumerate() {
                 s.spawn(move || {
                     crate::hitch::worker_started();
@@ -1662,7 +1662,7 @@ mod tests {
         let spec = Spec::volume(4.0);
         let tiles: Vec<(i32, i32)> = vec![(0, 0), (-1, 0), (0, 1), (1, 1)];
         let one: Vec<Vec<u8>> = tiles.iter().map(|t| volume_payload(&bake(&s, &spec, t.0 as f64 * TILE_M, t.1 as f64 * TILE_M))).collect();
-        let many: Vec<Vec<u8>> = std::thread::scope(|sc| {
+        let many: Vec<Vec<u8>> = crate::parallel::scope(|sc| {
             let hs: Vec<_> = tiles
                 .iter()
                 .map(|t| {
@@ -1685,7 +1685,7 @@ mod tests {
         // the plane too.
         let pspec = Spec::plane();
         let p1 = volume_payload(&bake(&s, &pspec, -1024.0, -1024.0));
-        let p2 = std::thread::scope(|sc| sc.spawn(|| volume_payload(&bake(&s, &pspec, -1024.0, -1024.0))).join().unwrap());
+        let p2 = crate::parallel::scope(|sc| sc.spawn(|| volume_payload(&bake(&s, &pspec, -1024.0, -1024.0))).join().unwrap());
         assert_eq!(p1, p2);
     }
 

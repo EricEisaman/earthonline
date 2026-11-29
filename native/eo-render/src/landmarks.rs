@@ -282,17 +282,17 @@ pub fn append(scene: &mut Scene, set: &LandmarkSet, materials: &mut MaterialTabl
     let is_blended = |s: &&eo_landmarks::set::Structure| matches!(s.material.draw.as_deref(), Some(DRAW_GLASS_PANE | eo_landmarks::golden_gate::safety_net::DRAW));
     meshes.extend(set.structures.iter().filter(|s| !s.mesh.is_empty()).filter(|s| !is_blended(s)).map(|s| &s.mesh));
     meshes.extend(set.structures.iter().filter(|s| !s.mesh.is_empty()).filter(is_blended).map(|s| &s.mesh));
-    let t = std::time::Instant::now();
+    let t = crate::parallel::Instant::now();
     let chunks = chunk_meshes(&meshes);
     out.append_ms[0] = t.elapsed().as_secs_f64() * 1e3;
     // Grow the scene's arrays once (they hold the whole city: each doubling copies it).
-    let t = std::time::Instant::now();
+    let t = crate::parallel::Instant::now();
     let (nv, ni) = chunks.iter().flatten().fold((0, 0), |(v, i), c| (v + c.verts.len(), i + c.idx.len()));
     scene.vertices.reserve_exact(nv);
     scene.indices.reserve_exact(ni);
     scene.objects.reserve_exact(chunks.iter().map(|c| c.len()).sum());
     out.append_ms[1] = t.elapsed().as_secs_f64() * 1e3;
-    let t = std::time::Instant::now();
+    let t = crate::parallel::Instant::now();
     let mut chunks = chunks.into_iter();
     let mut next_chunks = move || chunks.next().expect("one chunk list per mesh");
     for (li, l) in set.landmarks.iter().enumerate() {
@@ -431,9 +431,9 @@ pub struct Chunk {
 /// `chunk_mesh` of every mesh, over a few threads; in the meshes' order.
 pub fn chunk_meshes(meshes: &[&eo_landmarks::Frozen]) -> Vec<Vec<Chunk>> {
     use std::sync::atomic::{AtomicUsize, Ordering};
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(1, 8);
+    let threads = crate::parallel::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(1, 8);
     let next = AtomicUsize::new(0);
-    let done: Vec<(usize, Vec<Chunk>)> = std::thread::scope(|s| {
+    let done: Vec<(usize, Vec<Chunk>)> = crate::parallel::scope(|s| {
         let hs: Vec<_> = (0..threads)
             .map(|_| {
                 s.spawn(|| {

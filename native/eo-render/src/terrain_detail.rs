@@ -387,7 +387,7 @@ fn chamfer(cells: &[bool], n: usize, step: f64) -> Vec<f32> {
 
 /// Build the relief patches (None: no DEM, or no patch inside the grid).
 pub fn build(inp: &Inputs, materials: Option<&Materials<'_>>) -> Option<Detail> {
-    let t0 = std::time::Instant::now();
+    let t0 = crate::parallel::Instant::now();
     let dem = dem();
     let city = cooked();
     if dem.is_none() && city.is_none() {
@@ -670,12 +670,12 @@ pub fn build(inp: &Inputs, materials: Option<&Materials<'_>>) -> Option<Detail> 
         }
         Patch { key, verts, relief, relieved, max_relief_m: max_relief, material }
     };
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
+    let threads = crate::parallel::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
     let build_all = |keys: &[(i64, i64)], set: &HashSet<(i64, i64)>| -> Vec<Patch> {
         let chunk = keys.len().div_ceil(threads * 4).max(1);
         let next = std::sync::atomic::AtomicUsize::new(0);
         let chunks: Vec<&[(i64, i64)]> = keys.chunks(chunk).collect();
-        std::thread::scope(|s| {
+        crate::parallel::scope(|s| {
             let hs: Vec<_> = (0..threads)
                 .map(|_| {
                     s.spawn(|| {

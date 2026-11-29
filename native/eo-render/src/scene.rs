@@ -7,7 +7,7 @@ use eo_data::standards::{self, CaStandards};
 use eo_data::{City, ElevationGrid, LandCover, SEA_LEVEL_Y};
 use std::collections::HashMap;
 #[cfg(not(target_arch = "wasm32"))]
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// The terrain surface pass's relief patches and materials (round 3).
 #[path = "terrain_detail.rs"]
@@ -595,9 +595,9 @@ pub fn build_scene_with_cuts(inp: &SceneInputs, cuts: Option<&eo_structures::Str
         let bs = &inp.city.buildings;
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let threads = std::thread::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 16);
+            let threads = crate::parallel::available_parallelism().map(|p| p.get()).unwrap_or(4).clamp(1, 16);
             let chunk = bs.len().div_ceil(threads).max(1);
-            std::thread::scope(|s| {
+            crate::parallel::scope(|s| {
                 let hs: Vec<_> = bs.chunks(chunk).map(|c| s.spawn(move || c.iter().map(crate::surfaces::far_wall_tones).collect::<Vec<_>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
             })
@@ -879,9 +879,9 @@ pub fn build_scene_with_cuts(inp: &SceneInputs, cuts: Option<&eo_structures::Str
     let all: Vec<(usize, usize)> = (0..tiles_z).flat_map(|tz| (0..tiles_x).map(move |tx| (tx, tz))).collect();
     #[cfg(not(target_arch = "wasm32"))]
     let built: Vec<(Vec<Vertex>, bool, Vec<&eo_structures::TerrainCut>)> = {
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
+        let threads = crate::parallel::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
         let chunk = all.len().div_ceil(threads).max(1);
-        std::thread::scope(|s| {
+        crate::parallel::scope(|s| {
             let hs: Vec<_> = all.chunks(chunk).map(|c| s.spawn(move || c.iter().map(|&(tx, tz)| tile_verts(tx, tz)).collect::<Vec<_>>())).collect();
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         })

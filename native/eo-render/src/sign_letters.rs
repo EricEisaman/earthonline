@@ -16,7 +16,7 @@ use eo_props::shop_lettering::{self, CellSpec, LetterAtlas, LetterFonts};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
-use std::time::Instant;
+use crate::parallel::Instant;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg8Unorm;
 

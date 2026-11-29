@@ -27,7 +27,7 @@ use crate::ambient_bake::{f16_bits, f16_value};
 use sha2::{Digest, Sha256};
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2, TAU};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Default texture resolution (texels per side).
 pub const DEFAULT_SIZE: usize = 2048;
@@ -561,7 +561,7 @@ where
     // 1. Sample bare-earth ground elevation across the grid in parallel.
     let mut ground_y = vec![0.0f32; total];
     let rows_per = size.div_ceil(nthreads);
-    std::thread::scope(|s| {
+    crate::parallel::scope(|s| {
         for (tid, chunk) in ground_y.chunks_mut(rows_per * size).enumerate() {
             let z_start = tid * rows_per;
             let gfn = &ground_fn;
@@ -639,7 +639,7 @@ where
     let bld_ref = &is_building;
     let bmax_ref = &block_max;
 
-    std::thread::scope(|s| {
+    crate::parallel::scope(|s| {
         let ao_chunks = ao_raw.chunks_mut(rows_per * size);
         let val_chunks = valid.chunks_mut(rows_per * size);
         for (tid, (ao_ch, val_ch)) in ao_chunks.zip(val_chunks).enumerate() {
@@ -782,7 +782,7 @@ where
     // 5. Mild 3x3 tent filter on (sky_vis, bent_x, bent_z) to remove sub-sector jitter.
     let mut ao_smooth = vec![[1.0f32, 0.0, 0.0]; total];
     let ao_ref = &ao_cur;
-    std::thread::scope(|s| {
+    crate::parallel::scope(|s| {
         for (tid, chunk) in ao_smooth.chunks_mut(rows_per * size).enumerate() {
             let z_start = tid * rows_per;
             s.spawn(move || {

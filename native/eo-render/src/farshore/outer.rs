@@ -112,9 +112,9 @@ pub fn resample(sample: &(impl Fn(f64, f64) -> Option<(f64, bool)> + Sync)) -> (
     let (w, h) = (OUTER_WIDTH, OUTER_HEIGHT);
     let mut heights = vec![0f32; w * h];
     let mut lake = vec![0u8; w * h];
-    let threads = std::thread::available_parallelism().map(|p| p.get()).unwrap_or(4).min(24);
+    let threads = crate::parallel::available_parallelism().map(|p| p.get()).unwrap_or(4).min(24);
     let rows_per = h.div_ceil(threads);
-    std::thread::scope(|s| {
+    crate::parallel::scope(|s| {
         for (k, (hc, lc)) in heights.chunks_mut(rows_per * w).zip(lake.chunks_mut(rows_per * w)).enumerate() {
             s.spawn(move || {
                 for (r, (hrow, lrow)) in hc.chunks_mut(w).zip(lc.chunks_mut(w)).enumerate() {
@@ -182,8 +182,8 @@ pub fn classify(heights: &[f32], lake: &[u8], w: usize, h: usize) -> (usize, usi
 /// Read and check every tile, then cook the ring.
 pub fn bake(dem_dir: &Path) -> Result<FarTerrain> {
     let manifest = DemManifest::get();
-    let t0 = std::time::Instant::now();
-    let tiles: Vec<Result<dem::DemTile>> = std::thread::scope(|s| {
+    let t0 = crate::parallel::Instant::now();
+    let tiles: Vec<Result<dem::DemTile>> = crate::parallel::scope(|s| {
         let hs: Vec<_> = manifest
             .tiles
             .iter()

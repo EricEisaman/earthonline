@@ -324,7 +324,7 @@ impl RtGi {
     /// it). Returns the result and its view depth for the composite, or None
     /// when nothing was traced (the rig's light stays).
     pub fn encode(&self, enc: &mut wgpu::CommandEncoder, scene: &RtScene, look: &crate::look::LookGpu, depth: &wgpu::TextureView, gb_n: &wgpu::TextureView, ts: lighting::Ts<'_>) -> Option<(wgpu::TextureView, wgpu::TextureView)> {
-        let t0 = std::time::Instant::now();
+        let t0 = crate::parallel::Instant::now();
         let mut guard = self.state.lock().unwrap();
         let st: &mut State = &mut guard;
         st.stats.frames += 1;

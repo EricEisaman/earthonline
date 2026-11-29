@@ -843,7 +843,7 @@ mod tests {
             ("18 km up, looking down", Vec3::new(0.0, 18000.0, 6000.0), 0.0, -1.2, 40000.0),
         ] {
             let cam = Camera { far, ..Camera::new(eye, yaw, pitch, aspect) };
-            let t0 = std::time::Instant::now();
+            let t0 = crate::parallel::Instant::now();
             let mut n = 0;
             for _ in 0..200 {
                 n = tree.select(&cam).len();

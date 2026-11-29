@@ -19,7 +19,7 @@
 //! compiling) cannot take the render thread's core for a scheduler quantum.
 
 use std::cell::RefCell;
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// A named part of the render thread's frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

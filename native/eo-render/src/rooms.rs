@@ -683,7 +683,7 @@ pub mod atlas {
     use super::{ATLAS_CACHE_MAGIC, ATLAS_CACHE_VERSION, ATLAS_FACE, ATLAS_LAYERS, ATLAS_MIPS, ATLAS_RES, ATLAS_ROOMS, RoomAtlas};
     use sha2::{Digest, Sha256};
     use std::path::{Path, PathBuf};
-    use std::time::Instant;
+    use crate::parallel::Instant;
 
     const F: usize = ATLAS_FACE as usize;
     const R: usize = ATLAS_RES as usize;
@@ -2097,10 +2097,10 @@ pub mod atlas {
     pub fn build_atlas() -> RoomAtlas {
         let t = Instant::now();
         let n_rooms = ATLAS_ROOMS as usize;
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(n_rooms);
+        let threads = crate::parallel::available_parallelism().map(|n| n.get()).unwrap_or(4).min(n_rooms);
         let mut results: Vec<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>> = (0..n_rooms).map(|_| None).collect();
         let chunk = n_rooms.div_ceil(threads);
-        std::thread::scope(|s| {
+        crate::parallel::scope(|s| {
             for (ci, slice) in results.chunks_mut(chunk).enumerate() {
                 let start = ci * chunk;
                 s.spawn(move || {

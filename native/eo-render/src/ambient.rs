@@ -45,7 +45,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 /// Bytes the volume and the plane may write a frame (the queue's budget):
 /// under the 1 MiB that moves the scene probe's face to a later frame

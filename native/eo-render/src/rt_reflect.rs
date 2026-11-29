@@ -318,7 +318,7 @@ impl RtReflect {
     /// the composite, or None when nothing was traced.
     #[allow(clippy::too_many_arguments)]
     pub fn encode(&self, enc: &mut wgpu::CommandEncoder, scene: &RtScene, look: &crate::look::LookGpu, depth: &wgpu::TextureView, gb_n: &wgpu::TextureView, gb_c: &wgpu::TextureView, gb_d: &wgpu::TextureView, ts: lighting::Ts<'_>) -> Option<(wgpu::TextureView, wgpu::TextureView)> {
-        let t0 = std::time::Instant::now();
+        let t0 = crate::parallel::Instant::now();
         let mut guard = self.state.lock().unwrap();
         let st: &mut State = &mut guard;
         st.stats.frames += 1;

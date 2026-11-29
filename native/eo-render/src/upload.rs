@@ -219,7 +219,7 @@ impl UploadQueue {
         // 3.9 MB frame measured 3.5 ms inside write_buffer (+2.7 ms finish,
         // 1.0 ms submit); buffer writes go in pieces of at most WRITE_PIECE
         // and no new piece starts once the pump has spent `time_budget`.
-        let t0 = std::time::Instant::now();
+        let t0 = crate::parallel::Instant::now();
         let time_budget = self.time_budget;
         let mut out_of_time = false;
         while let Some(job) = self.jobs.front_mut() {
@@ -309,7 +309,7 @@ impl UploadQueue {
         let mut st = PumpStats::default();
         let mut done = vec![];
         let budget = self.budget;
-        let t0 = std::time::Instant::now();
+        let t0 = crate::parallel::Instant::now();
         let stager = self.stager.get_or_insert_with(|| Stager::new(renderer.gpu_device(), RING_PREWARM_CHUNKS));
         // (1) Retire what the copier finished.
         for id in stager.retire(renderer, queue, budget) {
@@ -401,7 +401,7 @@ impl UploadQueue {
                 };
                 let take = rows.bytes();
                 let arc = job.cur.get_or_insert_with(|| Arc::new(std::mem::replace(&mut job.bulk[job.next].data, Data::Bytes(Vec::new())))).clone();
-                let tw = std::time::Instant::now();
+                let tw = crate::parallel::Instant::now();
                 let src = matches!(target, Target::Object).then(|| arc.clone()); // the renderer's CPU copy of the table follows
                 let vis_added = match target {
                     Target::Object => (take / std::mem::size_of::<crate::scene::GpuObject>() as u64).max(1),

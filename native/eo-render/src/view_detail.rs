@@ -183,7 +183,7 @@ pub struct ViewTracker {
     yaw_rate: f32,
     pitch_rate: f32,
     cone: Option<ViewCone>,
-    started: std::time::Instant,
+    started: crate::parallel::Instant,
     /// The last time a caller gave (a bench's camera clock); from then on a
     /// call without a time reuses it instead of the wall clock.
     explicit: Option<f64>,
@@ -194,7 +194,7 @@ const RATE_TAU_S: f32 = 0.06;
 
 impl ViewTracker {
     pub fn new(config: ViewDetailConfig) -> Self {
-        Self { config, last: None, yaw_rate: 0.0, pitch_rate: 0.0, cone: None, started: std::time::Instant::now(), explicit: None }
+        Self { config, last: None, yaw_rate: 0.0, pitch_rate: 0.0, cone: None, started: crate::parallel::Instant::now(), explicit: None }
     }
 
     /// Seconds since the tracker was made.

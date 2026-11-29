@@ -29,7 +29,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::parallel::Instant;
 
 pub const GROUP_KIND_STREET: u32 = 2;
 pub const TAG_STREET: u64 = 1 << 59;
@@ -371,7 +371,7 @@ impl StreetSet {
     pub fn prepare(world: Arc<StreetWorld>, group_base: u32, palette: Option<StreetPalette>, threads: usize) -> (Self, StreetStatic) {
         let keys = world.tile_keys();
         let chunk = keys.len().div_ceil(threads.max(1)).max(1);
-        let built: Vec<(TileMesh, TileMesh)> = std::thread::scope(|s| {
+        let built: Vec<(TileMesh, TileMesh)> = crate::parallel::scope(|s| {
             let hs: Vec<_> = keys
                 .chunks(chunk)
                 .map(|ks| {
