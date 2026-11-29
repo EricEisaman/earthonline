@@ -6,6 +6,7 @@ use bytemuck::{Pod, Zeroable};
 use eo_data::standards::{self, CaStandards};
 use eo_data::{City, ElevationGrid, LandCover, SEA_LEVEL_Y};
 use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
 /// The terrain surface pass's relief patches and materials (round 3).
@@ -561,6 +562,7 @@ fn grid_without(side: usize, stride: usize, hole: &[bool]) -> Vec<u32> {
 /// are built exactly as `build_scene` builds them.
 pub fn build_scene_with_cuts(inp: &SceneInputs, cuts: Option<&eo_structures::StructureWorld>) -> anyhow::Result<Scene> {
     let cuts = cuts.filter(|w| !w.terrain_cuts().is_empty());
+    #[cfg(not(target_arch = "wasm32"))]
     let t0 = Instant::now();
     let g = inp.elevation;
     let cell = g.meta.cell_size as f32;
@@ -1042,7 +1044,14 @@ pub fn build_scene_with_cuts(inp: &SceneInputs, cuts: Option<&eo_structures::Str
             mx[k] = mx[k].max(o.max[k]);
         }
     }
-    stats.build_ms = t0.elapsed().as_secs_f64() * 1e3;
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        stats.build_ms = t0.elapsed().as_secs_f64() * 1e3;
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        stats.build_ms = 0.0;
+    }
     Ok(Scene { vertices: b.vertices, indices: b.indices, objects: b.objects, stats, world_min: mn, world_max: mx })
 }
 
