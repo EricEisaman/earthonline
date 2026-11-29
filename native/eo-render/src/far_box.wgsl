@@ -90,13 +90,13 @@ fn fb_trim(i: u32, wall: vec3<f32>) -> vec3<f32> {
 
 fn fb_u(x: u32) -> u32 {
     let s = x * 747796405u + 2891336453u;
-    let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    let w = ((s >> ((s >> 28u) + 4u)) ^ (s * 277803737u);
     return (w >> 22u) ^ w;
 }
 
 // A hash 0..1 of the building, a cell and a salt.
 fn fb_h(b: u32, cell: vec2<i32>, salt: u32) -> f32 {
-    return f32(fb_u(b ^ fb_u(bitcast<u32>(cell.x) ^ fb_u(bitcast<u32>(cell.y) * 2654435761u ^ salt))) >> 8u) / 16777216.0;
+    return f32(fb_u(b ^ fb_u(bitcast<u32>(cell.x) ^ fb_u((bitcast<u32>(cell.y) * 2654435761u) ^ salt))) >> 8u) / 16777216.0;
 }
 
 // The integral of a pulse train (pulses of `duty` starting at every whole number).

@@ -85,7 +85,7 @@ fn ph_soft_white(y: vec3<f32>, top: f32) -> vec3<f32> {
 /// A 32-bit integer hash (PCG's output permutation).
 fn ph_pcg(v: u32) -> u32 {
     let state = v * 747796405u + 2891336453u;
-    let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    let word = ((state >> ((state >> 28u) + 4u)) ^ (state * 277803737u);
     return (word >> 22u) ^ word;
 }
 
