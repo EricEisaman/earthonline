@@ -2353,7 +2353,7 @@ fn w_shade(world: vec3<f32>, base: vec2<f32>, frag: vec4<f32>, with_copy: bool) 
         // its sky, the drawn dome where no probe reaches.
         let ps = pg_select(world);
         if (ps.cover > 0.0) {
-            let lod = clamp(lx_probe_table[0].y + 2.0 * log2(max(1.16 * roughness, 1e-4)), 0.0, lx_probe_table[0].z - 1.0);
+            let lod = clamp(lx_probe_shadow_merged[1u + 0].y + 2.0 * log2(max(1.16 * roughness, 1e-4)), 0.0, lx_probe_shadow_merged[1u + 0].z - 1.0);
             let pr = pg_sample(ps, rup, lod);
             let an = lk_sky_sample(rup);
             let lp = lk_luma(pr);

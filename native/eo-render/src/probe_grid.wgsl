@@ -35,7 +35,7 @@ struct PgSel {
     y: f32,
 }
 
-// Keeps the probe table's header reads (`lx_probe_table[0..1]`) in the fragment
+// Keeps the probe table's header reads (`lx_probe_shadow_merged[1u + 0..1]`) in the fragment
 // body rather than Apple AGX's uniform preamble: hoisting device-buffer header
 // loads alongside a large fragment shader's uniforms and `discard` aborts
 // `MTLCompilerService` in `MCObjectStreamer::emitInstruction`
@@ -47,7 +47,7 @@ fn pg_nu(x: f32) -> u32 {
 }
 
 fn pg_live() -> bool {
-    return PG_SHADER && lk_lx_on(LX_BIT_PROBE_GRID) && lx_probe_table[0].x > 0.5;
+    return PG_SHADER && lk_lx_on(LX_BIT_PROBE_GRID) && lx_probe_shadow_merged[1u + 0].x > 0.5;
 }
 
 // The two entries of highest presence / (distance^2 + soft^2), each less the
@@ -56,8 +56,8 @@ fn pg_live() -> bool {
 // reach over the entries (the sky where no probe stands near or none is in).
 fn pg_select(world: vec3<f32>) -> PgSel {
     let nu = pg_nu(world.y);
-    let n = u32(lx_probe_table[nu].x + 0.5);
-    let k = lx_probe_table[1u + nu];
+    let n = u32(lx_probe_shadow_merged[1u + nu].x + 0.5);
+    let k = lx_probe_shadow_merged[1u + 1u + nu];
     var w1 = 0.0;
     var w2 = 0.0;
     var w3 = 0.0;
@@ -65,7 +65,7 @@ fn pg_select(world: vec3<f32>) -> PgSel {
     var i2 = 0u;
     var cover = 0.0;
     for (var e = 0u; e < n; e = e + 1u) {
-        let p = lx_probe_table[PG_ENTRY + 2u * e];
+        let p = lx_probe_shadow_merged[1u + PG_ENTRY + 2u * e];
         let v = world - p.xyz;
         let d2 = dot(v, v);
         let w = p.w / (d2 + k.x);
@@ -99,7 +99,7 @@ fn pg_select(world: vec3<f32>) -> PgSel {
     s.w = vec4<f32>(0.0);
     for (var j = 0u; j < 2u; j = j + 1u) {
         let wj = select(wb, wa, j == 0u);
-        let q = lx_probe_table[PG_ENTRY + 2u * select(i2, i1, j == 0u) + 1u];
+        let q = lx_probe_shadow_merged[1u + PG_ENTRY + 2u * select(i2, i1, j == 0u) + 1u];
         if (wj > 0.0) {
             s.slots[s.n] = q.x;
             s.w[s.n] = wj * q.z;
@@ -112,13 +112,13 @@ fn pg_select(world: vec3<f32>) -> PgSel {
         }
     }
     s.cover = select(0.0, cover, w1 > 0.0);
-    s.y = wa * lx_probe_table[PG_ENTRY + 2u * i1].y + wb * lx_probe_table[PG_ENTRY + 2u * i2].y;
+    s.y = wa * lx_probe_shadow_merged[1u + PG_ENTRY + 2u * i1].y + wb * lx_probe_shadow_merged[1u + PG_ENTRY + 2u * i2].y;
     return s;
 }
 
 // three's cubeUV roughness -> level at the grid's face size (as fa_probe_lod).
 fn pg_lod(rough: f32) -> f32 {
-    let h = lx_probe_table[pg_nu(rough)];
+    let h = lx_probe_shadow_merged[1u + pg_nu(rough)];
     return clamp(h.y + 2.0 * log2(max(1.16 * rough, 1e-4)), 0.0, h.z);
 }
 
@@ -144,7 +144,7 @@ fn pg_sample(s: PgSel, d: vec3<f32>, lod: f32) -> vec3<f32> {
     }
     let right = cross(fw, up);
     let k = 1.0 / max(dot(d, fw), 1e-6);
-    let h = 0.5 * exp2(ceil(lod) - lx_probe_table[pg_nu(d.x)].y);
+    let h = 0.5 * exp2(ceil(lod) - lx_probe_shadow_merged[1u + pg_nu(d.x)].y);
     let uv = clamp(vec2<f32>(dot(d, right) * k * 0.5 + 0.5, 0.5 - dot(d, up) * k * 0.5), vec2<f32>(h), vec2<f32>(1.0 - h));
     var c = vec3<f32>(0.0);
     for (var i = 0u; i < s.n; i = i + 1u) {
@@ -189,11 +189,11 @@ fn pg_irradiance(s: PgSel, n: vec3<f32>) -> vec3<f32> {
     let nu = pg_nu(x);
     var e = vec3<f32>(0.0);
     for (var i = 0u; i < s.n; i = i + 1u) {
-        let b = u32(lx_probe_table[nu].w + 0.5) + 16u * u32(s.slots[i] + 0.5) + 1u;
-        var c = lx_probe_table[b].xyz * 0.282095;
-        c = c + lx_probe_table[b + 1u].xyz * (0.488603 * y) + lx_probe_table[b + 2u].xyz * (0.488603 * z) + lx_probe_table[b + 3u].xyz * (0.488603 * x);
-        c = c + lx_probe_table[b + 4u].xyz * (1.092548 * x * y) + lx_probe_table[b + 5u].xyz * (1.092548 * y * z) + lx_probe_table[b + 6u].xyz * (0.315392 * (3.0 * z * z - 1.0));
-        c = c + lx_probe_table[b + 7u].xyz * (1.092548 * x * z) + lx_probe_table[b + 8u].xyz * (0.546274 * (x * x - y * y));
+        let b = u32(lx_probe_shadow_merged[1u + nu].w + 0.5) + 16u * u32(s.slots[i] + 0.5) + 1u;
+        var c = lx_probe_shadow_merged[1u + b].xyz * 0.282095;
+        c = c + lx_probe_shadow_merged[1u + b + 1u].xyz * (0.488603 * y) + lx_probe_shadow_merged[1u + b + 2u].xyz * (0.488603 * z) + lx_probe_shadow_merged[1u + b + 3u].xyz * (0.488603 * x);
+        c = c + lx_probe_shadow_merged[1u + b + 4u].xyz * (1.092548 * x * y) + lx_probe_shadow_merged[1u + b + 5u].xyz * (1.092548 * y * z) + lx_probe_shadow_merged[1u + b + 6u].xyz * (0.315392 * (3.0 * z * z - 1.0));
+        c = c + lx_probe_shadow_merged[1u + b + 7u].xyz * (1.092548 * x * z) + lx_probe_shadow_merged[1u + b + 8u].xyz * (0.546274 * (x * x - y * y));
         e = e + s.w[i] * c;
     }
     return max(e, vec3<f32>(0.0));

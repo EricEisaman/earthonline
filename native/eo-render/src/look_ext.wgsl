@@ -24,11 +24,11 @@
 // 15: the probe grid's cubes, 6 layers a probe (params in look.lx[12]).
 @group(1) @binding(15) var lx_probe_grid: texture_2d_array<f32>;
 // 16: the probe grid's table (position, radius, state, blend weight per probe).
-@group(1) @binding(16) var<storage, read> lx_probe_table: array<vec4<f32>>;
+@group(1) @binding(16) var<storage, read> lx_probe_shadow_merged: array<vec4<f32>>; // [0]=probe_count,shadow_count; [1..]=probe; then shadow
 // 17: the light shadow atlas, a layer (or six) per shadowed light (params in look.lx[13]).
 @group(1) @binding(17) var lx_light_shadow_atlas: texture_depth_2d_array;
 // 18: the light shadow matrices, four rows a view.
-@group(1) @binding(18) var<storage, read> lx_light_shadow_table: array<vec4<f32>>;
+// 18: merged into 16 (probe+shadow)
 // 19 (`--shop-light`, stage N2): the shop fronts table (shop_lights.rs
 // `fronts_table`; the rooms read it, shop_rooms.wgsl `sr_front`); its stand-in
 // is 16's (zeros: no fronts).

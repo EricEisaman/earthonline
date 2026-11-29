@@ -18,16 +18,16 @@
 /// Outside the map's frustum, nearer than its near plane or past its far
 /// plane: lit (the frustum covers the light's reach; its rim fades to lit).
 fn ls_light_visibility(tile: u32, p: vec3<f32>, n: vec3<f32>) -> f32 {
-    let hdr = lx_light_shadow_table[0];
+    let hdr = lx_probe_shadow_merged[1u + u32(lx_probe_shadow_merged[0].x) + 0];
     if (f32(tile) >= hdr.w) {
         return 1.0;
     }
     let b = 1u + tile * 5u;
-    let r0 = lx_light_shadow_table[b];
-    let r1 = lx_light_shadow_table[b + 1u];
-    let r2 = lx_light_shadow_table[b + 2u];
-    let pp = lx_light_shadow_table[b + 3u];
-    let dd = lx_light_shadow_table[b + 4u];
+    let r0 = lx_probe_shadow_merged[1u + u32(lx_probe_shadow_merged[0].x) + b];
+    let r1 = lx_probe_shadow_merged[1u + u32(lx_probe_shadow_merged[0].x) + b + 1u];
+    let r2 = lx_probe_shadow_merged[1u + u32(lx_probe_shadow_merged[0].x) + b + 2u];
+    let pp = lx_probe_shadow_merged[1u + u32(lx_probe_shadow_merged[0].x) + b + 3u];
+    let dd = lx_probe_shadow_merged[1u + u32(lx_probe_shadow_merged[0].x) + b + 4u];
     if (dd.z < 0.5) {
         return 1.0;
     }

@@ -868,7 +868,7 @@ impl LightingBindings {
         (b, 2 * 2 + 8 + 8 + 8 + 6 * 8 + 2 * 64)
     }
 
-    fn entries(&self) -> [wgpu::BindGroupEntry<'_>; 8] {
+    fn entries(&self) -> [wgpu::BindGroupEntry<'_>; 7] {
         use wgpu::BindingResource::TextureView as T;
         [
             wgpu::BindGroupEntry { binding: B_FAR_SHADOW_MAP, resource: T(&self.far_shadow_map) },
@@ -877,14 +877,13 @@ impl LightingBindings {
             wgpu::BindGroupEntry { binding: B_PROBE_GRID, resource: T(&self.probe_grid) },
             wgpu::BindGroupEntry { binding: B_PROBE_TABLE, resource: self.probe_table.as_entire_binding() },
             wgpu::BindGroupEntry { binding: B_LIGHT_SHADOW_ATLAS, resource: T(&self.light_shadow_atlas) },
-            wgpu::BindGroupEntry { binding: B_LIGHT_SHADOW_TABLE, resource: self.light_shadow_table.as_entire_binding() },
             wgpu::BindGroupEntry { binding: B_SHOP_FRONTS, resource: self.shop_fronts.as_entire_binding() },
         ]
     }
 
     /// The layout entries (fragment only; with `--prop-far-shadow` the far sun
     /// map also to the vertex stage, where the props sample it: `far_map_stages`).
-    pub(crate) fn layout_entries() -> [wgpu::BindGroupLayoutEntry; 8] {
+    pub(crate) fn layout_entries() -> [wgpu::BindGroupLayoutEntry; 7] {
         let fs = wgpu::ShaderStages::FRAGMENT;
         let e = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility: if binding == B_FAR_SHADOW_MAP { far_map_stages() } else { fs }, ty, count: None };
         let tex = |sample_type, view_dimension| wgpu::BindingType::Texture { sample_type, view_dimension, multisampled: false };
@@ -897,7 +896,6 @@ impl LightingBindings {
             e(B_PROBE_GRID, tex(float, wgpu::TextureViewDimension::D2Array)),
             e(B_PROBE_TABLE, table),
             e(B_LIGHT_SHADOW_ATLAS, tex(wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2Array)),
-            e(B_LIGHT_SHADOW_TABLE, table),
             e(B_SHOP_FRONTS, table),
         ]
     }
@@ -2644,7 +2642,7 @@ impl LookGpu {
         let cs = wgpu::ShaderStages::COMPUTE;
 
         // Group 1 of the city pipelines.
-        let [l12, l13, l14, l15, l16, l17, l18, l19] = LightingBindings::layout_entries();
+        let [l12, l13, l14, l15, l16, l17, l19] = LightingBindings::layout_entries();
         let main_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("look-bgl"),
             entries: &[
@@ -2672,7 +2670,6 @@ impl LookGpu {
                 l15,
                 l16,
                 l17,
-                l18,
                 l19, // (stage N2) the shop fronts
                 // the atmosphere's sky-view table (the physical daylight's sky in reflections;
                 // look_light.wgsl `lk_atmo_view`), after the lighting additions' bindings
@@ -3028,7 +3025,7 @@ impl LookGpu {
         lighting: &LightingBindings,  // bindings 12-18
         optics: &wgpu::Buffer,       // the house's window optics (B_WINDOW_OPTICS)
     ) -> wgpu::BindGroup {
-        let [l12, l13, l14, l15, l16, l17, l18, l19] = lighting.entries();
+        let [l12, l13, l14, l15, l16, l17, l19] = lighting.entries();
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("look-bg"),
             layout: bgl,
@@ -3053,7 +3050,6 @@ impl LookGpu {
                 l15,
                 l16,
                 l17,
-                l18,
                 l19, // (stage N2) the shop fronts
                 wgpu::BindGroupEntry { binding: B_ATMO_VIEW, resource: wgpu::BindingResource::TextureView(sky.atmo_tables().0) },
                 wgpu::BindGroupEntry { binding: B_WINDOW_OPTICS, resource: optics.as_entire_binding() },
