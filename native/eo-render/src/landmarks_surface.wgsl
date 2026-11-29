@@ -108,7 +108,7 @@ fn lm_surface_kind(s: ptr<function, Surface>, m: Material, world: vec3<f32>, n: 
         return;
     }
     if (kind == 3u) {
-        lm_seawall(s, world, n);
+        lm_seawall(s, world, n, dpx, dpy);
         return;
     }
     if (kind == 7u) {

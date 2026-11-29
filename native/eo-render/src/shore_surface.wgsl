@@ -10,7 +10,7 @@
 // run-off streaks, the algae-green tide stain over the bottom half metre, the
 // wet-dark band at the waterline, the stack floored at 0.38 of the albedo, the
 // sky-catch on the upper face; wet concrete glossier through the stain.
-fn lm_seawall(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>) {
+fn lm_seawall(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, dpx: vec3<f32>, dpy: vec3<f32>) {
     let base = (*s).albedo;
     let sea = LM_SEA_LEVEL_Y;
     let mottle = lm_mx_noise(vec3<f32>(world.x * 0.11, world.y * 0.45, world.z * 0.11)) * 0.09 + 1.0;
@@ -33,7 +33,7 @@ fn lm_seawall(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>) {
     let tide = lm_ss(sea + 1.25 + ragged, sea + 1.05 + ragged, world.y) * faceness;
     let splash = lm_ss(sea + 0.45, sea + 0.05, world.y) * faceness;
     if (GG2_ASHLAR) {
-        gg2_ashlar(s, world, n, faceness, base);
+        gg2_ashlar(s, world, n, faceness, base, dpx, dpy);
     }
     (*s).albedo = mix((*s).albedo, (*s).albedo * vec3<f32>(0.42, 0.44, 0.36), tide);
     (*s).albedo = mix((*s).albedo, (*s).albedo * vec3<f32>(0.45, 0.5, 0.42), splash * 0.7); // (sea r9: darkened, not black: it read as a gap at the wall foot)
@@ -245,7 +245,7 @@ fn gg2_footprints(wp: vec3<f32>) -> f32 {
 // tone over the plain concrete's, `base`) carry onto the granite. The joints'
 // footprint derivatives are taken in uniform control flow: the box and the
 // face gate the result, not the code path.
-fn gg2_ashlar(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, faceness: f32, base: vec3<f32>) {
+fn gg2_ashlar(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, faceness: f32, base: vec3<f32>, dpx: vec3<f32>, dpy: vec3<f32>) {
     let b = GG2_ASHLAR_BOX;
     let inside = world.x >= b.x && world.x <= b.z && world.z >= b.y && world.z <= b.w && faceness >= 0.5;
     let t = normalize(vec2<f32>(-n.z, n.x) + vec2<f32>(1e-5, 0.0));
@@ -259,8 +259,8 @@ fn gg2_ashlar(s: ptr<function, Surface>, world: vec3<f32>, n: vec3<f32>, facenes
     // joints: about 2 cm, anti-aliased by the footprint
     let jw_v = 0.02 / GG2_ASHLAR_COURSE_M;
     let jw_u = 0.02 / blen;
-    let fv = max(fwidth(cv), 1e-4);
-    let fu = max(fwidth(uu), 1e-4);
+    let fv = max((abs(dpx.y) + abs(dpy.y)) / GG2_ASHLAR_COURSE_M, 1e-4);
+    let fu = max((abs(dot(dpx.xz, t)) + abs(dot(dpy.xz, t))) / blen, 1e-4);
     let jv = 1.0 - smoothstep(jw_v, jw_v + fv, min(cv, 1.0 - cv));
     let ju = 1.0 - smoothstep(jw_u, jw_u + fu, min(cu, 1.0 - cu));
     let joint = max(jv, ju);
