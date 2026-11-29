@@ -28,10 +28,14 @@ try {
     console.error(e);
   }
 }
-setTimeout(() => {
+const observer = new MutationObserver(() => {
   const c = document.querySelector('canvas');
-  console.log('canvas check:', c ? (c.width + 'x' + c.height) : 'no canvas', 'count:', document.querySelectorAll('canvas').length);
-}, 2000);
+  if (c) {
+    console.log('canvas check:', c.width + 'x' + c.height, 'count:', document.querySelectorAll('canvas').length);
+    observer.disconnect();
+  }
+});
+observer.observe(document.body, { childList: true, subtree: true });
 </script>
 </body>
 </html>

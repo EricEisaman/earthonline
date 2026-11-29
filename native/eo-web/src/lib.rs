@@ -11,6 +11,7 @@ mod cpp_new;
 
 use wasm_bindgen::prelude::*;
 use winit::event_loop::EventLoop;
+#[cfg(target_arch = "wasm32")] use winit::platform::web::EventLoopExtWebSys;
 
 pub(crate) fn log(s: &str) {
     web_sys::console::log_1(&s.into());
@@ -29,6 +30,9 @@ pub fn start() {
                     }
                 };
                 let mut app = app::App::new(data);
+                #[cfg(target_arch = "wasm32")]
+                event_loop.spawn_app(app);
+                #[cfg(not(target_arch = "wasm32"))]
                 let _ = event_loop.run_app(&mut app);
             }
             Err(e) => {
