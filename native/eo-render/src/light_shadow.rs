@@ -560,7 +560,7 @@ impl LightShadowGpu {
         let mut enc = ctx.device.create_command_encoder(&Default::default());
         enc.copy_buffer_to_buffer(&gpu.order, 0, &s, 0, cap * 4);
         enc.copy_buffer_to_buffer(&sky.counter, 0, &s, cap * 4, 16);
-        enc.copy_buffer_to_buffer(&sky.frame_lights, 0, &s, cap * 4 + 16, cap * 64);
+        enc.copy_buffer_to_buffer(&sky.frame_sprites, 0, &s, cap * 4 + 16, cap * 64);
         ctx.queue.submit([enc.finish()]);
         let w: Vec<u32> = bytemuck::pod_collect_to_vec(&crate::read_mapped(ctx, &s).ok()?);
         let n = (w[cap as usize] as usize).min(cap as usize);
@@ -752,7 +752,7 @@ impl Gpu {
                 b(0, &sky.uniform),
                 b(1, &sky.lt_params),
                 b(2, &self.params),
-                b(3, &sky.frame_lights),
+                b(3, &sky.frame_sprites),
                 b(4, &sky.counter),
                 b(5, &sky.clusters),
                 b(6, &self.order),

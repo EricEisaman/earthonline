@@ -3042,7 +3042,7 @@ impl LookGpu {
                 // sky
                 wgpu::BindGroupEntry { binding: 6, resource: sky.uniform.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&sky.clouds.shadow_view) }, // the cloud-shadow map (was the coverage sheet)
-                wgpu::BindGroupEntry { binding: 8, resource: sky.frame_lights.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 8, resource: sky.frame_sprites.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 9, resource: sky.clusters.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 10, resource: wgpu::BindingResource::TextureView(prev) },
                 wgpu::BindGroupEntry { binding: 11, resource: wgpu::BindingResource::Sampler(&sky.rep) },

@@ -225,7 +225,7 @@ pub(crate) fn lamp_streaks_gather_wgsl() -> String {
 }
 
 /// The rear lamps' room: their indices after the streak list's (sky.rs
-/// `clusters`), their records after the frame list's cap (sky.rs `frame_lights`).
+/// `clusters`), their records after the frame list's cap (sky.rs `frame_sprites`).
 pub(crate) const fn lamp_streak_lamps() -> u64 {
     2 * LS_CARS as u64
 }

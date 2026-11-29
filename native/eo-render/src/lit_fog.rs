@@ -275,7 +275,7 @@ fn inject_groups(d: &wgpu::Device, look: &LookGpu, layout: &wgpu::BindGroupLayou
             entries: &[
                 res(0, look.look_buffer().as_entire_binding()),
                 res(1, sky.uniform.as_entire_binding()),
-                res(2, sky.frame_lights.as_entire_binding()),
+                res(2, sky.frame_sprites.as_entire_binding()),
                 res(3, sky.clusters.as_entire_binding()),
                 res(4, wgpu::BindingResource::TextureView(&sky.sheet_view)),
                 res(5, wgpu::BindingResource::TextureView(&sky.noise_view)),
