@@ -151,7 +151,9 @@ impl App {
             Some(m) => (m, Some(&view)),
             None => (&view, None),
         };
+        log("encode start");
         g.renderer.encode(&mut enc, attach, resolve, &g.targets.depth, None);
+        log("encode done");
         g.ctx.queue.submit([enc.finish()]);
         g.window.pre_present_notify();
         g.ctx.queue.present(frame);
