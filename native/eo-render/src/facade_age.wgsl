@@ -970,7 +970,7 @@ fn fw_marked(aux_y: f32) -> bool {
 
 fn fw_u(x: u32) -> u32 {
     let s = x * 747796405u + 2891336453u;
-    let w = ((s >> ((s >> 28u) + 4u)) ^ (s * 277803737u);
+    let w = ((s >> ((s >> 28u) + 4u)) ^ (s * 277803737u));
     return (w >> 22u) ^ w;
 }
 

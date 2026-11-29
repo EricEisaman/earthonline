@@ -153,7 +153,7 @@ fn sr_front(group: u32, pos: vec3<f32>, n: vec3<f32>) -> SrFront {
 
 fn sr_u(x: u32) -> u32 {
     var v = x * 747796405u + 2891336453u;
-    v = ((v >> ((v >> 28u) + 4u)) ^ (v * 277803737u);
+    v = ((v >> ((v >> 28u) + 4u)) ^ (v * 277803737u));
     return (v >> 22u) ^ v;
 }
 

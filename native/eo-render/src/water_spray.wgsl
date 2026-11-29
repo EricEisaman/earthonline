@@ -19,7 +19,7 @@ const WSP_RADIUS_M: f32 = 80.0;
 
 fn wsp_hash(x: u32) -> u32 {
     var h = x * 747796405u + 2891336453u;
-    h = ((h >> ((h >> 28u) + 4u)) ^ (h * 277803737u);
+    h = ((h >> ((h >> 28u) + 4u)) ^ (h * 277803737u));
     return (h >> 22u) ^ h;
 }
 
